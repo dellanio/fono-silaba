@@ -1,0 +1,226 @@
+import { randomUUID, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
+import { ApiError, digest, minuteLimit } from './access.mjs'
+import { familyRequest, listLinks, portalRequest } from './family.mjs'
+import { promisify } from 'node:util'
+import { createClinic, validateClinic } from '../src/clinic.ts'
+import { asOwner, currentClinic } from './database.mjs'
+
+const derive = promisify(scrypt)
+const lifetime = 8 * 60 * 60
+
+const tokenCookie = (token) =>
+  `fono_session=${token}; Path=/api; HttpOnly; SameSite=Strict; Max-Age=${token ? lifetime : 0}`
+const unauthorized = 'Entre de novo para continuar.'
+const conflict =
+  'Os dados foram atualizados em outra aba. Confira a versão mais recente.'
+
+export { ApiError }
+
+function validate(data, previous) {
+  try {
+    validateClinic(data, previous)
+  } catch (error) {
+    const message =
+      error?.constructor === Error
+        ? error.message
+        : 'Confira os dados do consultório.'
+    throw new ApiError(400, message)
+  }
+}
+
+function clinicFromProfile(profile) {
+  if (!profile || typeof profile !== 'object' || Array.isArray(profile))
+    throw new ApiError(400, 'Preencha o perfil do consultório.')
+  let data
+  try {
+    data = createClinic(profile)
+  } catch {
+    throw new ApiError(400, 'Confira os dados do perfil.')
+  }
+  validate(data)
+  return data
+}
+
+async function authenticate(db, body, register, now, oldToken) {
+  const email =
+    typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
+  if (email.length > 254 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))
+    throw new ApiError(400, 'Informe um e-mail válido.')
+  if (
+    typeof body.password !== 'string' ||
+    body.password.length < 10 ||
+    body.password.length > 256
+  )
+    throw new ApiError(400, 'A senha deve ter entre 10 e 256 caracteres.')
+
+  const data = register ? clinicFromProfile(body.profile) : null
+  const account = register
+    ? null
+    : (
+        await db.query(
+          'SELECT id, salt, verifier FROM accounts WHERE email=$1',
+          [email],
+        )
+      ).rows[0]
+  const salt = account?.salt ?? randomBytes(16).toString('hex')
+  const key = await derive(body.password, salt, 64, {
+    N: 32768,
+    r: 8,
+    p: 3,
+    maxmem: 64 * 1024 * 1024,
+  })
+  if (
+    !register &&
+    (!account || !timingSafeEqual(Buffer.from(account.verifier, 'hex'), key))
+  )
+    throw new ApiError(401, 'E-mail ou senha incorretos.')
+
+  const owner = account?.id ?? randomUUID()
+  const token = randomBytes(32).toString('base64url')
+  const result = await db.transaction(async (tx) => {
+    if (register) {
+      const { rows } = await tx.query(
+        'INSERT INTO accounts(id,email,salt,verifier) VALUES ($1,$2,$3,$4) ON CONFLICT (email) DO NOTHING RETURNING id',
+        [owner, email, salt, key.toString('hex')],
+      )
+      if (!rows.length)
+        throw new ApiError(409, 'Este e-mail já está cadastrado.')
+    }
+    await tx.query(
+      'DELETE FROM access_tokens WHERE expires_at <= $1 OR digest=$2',
+      [now, oldToken],
+    )
+    await tx.query(
+      'INSERT INTO access_tokens(digest,owner,expires_at) VALUES ($1,$2,$3)',
+      [digest(token), owner, now + lifetime * 1000],
+    )
+    await asOwner(tx, owner)
+    if (register)
+      await tx.query(
+        'INSERT INTO clinics(owner, payload) VALUES ($1, $2::jsonb)',
+        [owner, JSON.stringify(data)],
+      )
+    return { email, ...(await currentClinic(tx, owner)) }
+  })
+  return { cookie: tokenCookie(token), result }
+}
+
+async function update(tx, owner, { revision, opId, data }) {
+  if (
+    !Number.isSafeInteger(revision) ||
+    revision < 1 ||
+    typeof opId !== 'string' ||
+    !/^[a-zA-Z0-9_.:-]{1,128}$/.test(opId) ||
+    !data ||
+    typeof data !== 'object' ||
+    Array.isArray(data)
+  )
+    throw new ApiError(400, 'Pedido de salvamento inválido.')
+
+  const payload = JSON.stringify(data)
+  const fingerprint = digest(revision + ':' + payload)
+  const {
+    rows: [previous],
+  } = await tx.query(
+    'SELECT digest, revision FROM operations WHERE owner=$1 AND op_id=$2',
+    [owner, opId],
+  )
+  if (previous) {
+    if (fingerprint !== previous.digest) throw new ApiError(409, conflict)
+    return { revision: Number(previous.revision) }
+  }
+
+  const current = await currentClinic(tx, owner)
+  if (current.revision !== revision) throw new ApiError(409, conflict)
+  validate(data, current.data)
+  const issued = data.reports?.at(-1)
+  if (
+    issued?.content?.logo &&
+    data.reports.length > (current.data.reports?.length ?? 0)
+  ) {
+    // Recusar uma imagem ilegível antes de tornar a emissão permanente.
+    const { renderReport } = await import('../src/documents.ts')
+    const { fonts } = await import('./fonts.mjs')
+    try {
+      await renderReport(issued, fonts)
+    } catch {
+      throw new ApiError(
+        400,
+        'Não foi possível incluir o logotipo. Confira a imagem no perfil.',
+      )
+    }
+  }
+  const {
+    rows: [saved],
+  } = await tx.query(
+    `UPDATE clinics SET revision=nextval('clinic_revision'), payload=$3::jsonb
+     WHERE owner=$1 AND revision=$2 RETURNING revision`,
+    [owner, revision, payload],
+  )
+  if (!saved) throw new ApiError(409, conflict)
+  await tx.query(
+    'INSERT INTO operations(owner, op_id, digest, revision) VALUES ($1,$2,$3,$4)',
+    [owner, opId, fingerprint, saved.revision],
+  )
+  return { revision: Number(saved.revision) }
+}
+
+export function createApi(db, clock) {
+  // O servidor atende apenas o loopback. O limite é compartilhado pela máquina.
+  const checkLogin = minuteLimit(20)
+  const checkPortal = minuteLimit(60)
+  return async function api(endpoint, cookie, body) {
+    const now = clock()
+    if (endpoint === 'portal/view' || endpoint === 'portal/reply') {
+      checkPortal(now)
+      return { result: await portalRequest(db, endpoint, body, clock) }
+    }
+    const raw = cookie?.match(
+      /(?:^|;\s*)fono_session=([a-zA-Z0-9_-]{43})(?:;|$)/,
+    )?.[1]
+    const token = raw ? digest(raw) : null
+    if (endpoint === 'login' || endpoint === 'register') {
+      checkLogin(now)
+      return authenticate(db, body, endpoint === 'register', now, token)
+    }
+    if (endpoint === 'logout') {
+      if (token)
+        await db.query('DELETE FROM access_tokens WHERE digest=$1', [token])
+      return { result: { ok: true }, cookie: tokenCookie('') }
+    }
+    if (!token) throw new ApiError(401, unauthorized)
+    return db.transaction(async (tx) => {
+      const {
+        rows: [account],
+      } = await tx.query(
+        `SELECT a.id, a.email FROM accounts a JOIN access_tokens s ON s.owner=a.id
+         WHERE s.digest=$1 AND s.expires_at > $2`,
+        [token, clock()],
+      )
+      if (!account) throw new ApiError(401, unauthorized)
+      await asOwner(tx, account.id)
+      if (endpoint.startsWith('family/')) {
+        return {
+          result: await familyRequest(tx, account.id, endpoint, body, clock),
+        }
+      }
+      if (endpoint === 'export') {
+        return {
+          result: {
+            ...(await currentClinic(tx, account.id)),
+            links: await listLinks(tx, account.id),
+          },
+        }
+      }
+      if (endpoint === 'me')
+        return {
+          result: {
+            email: account.email,
+            ...(await currentClinic(tx, account.id)),
+          },
+        }
+      if (endpoint !== 'data') throw new ApiError(404, 'Operação indisponível.')
+      return { result: await update(tx, account.id, body) }
+    })
+  }
+}

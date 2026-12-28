@@ -1,0 +1,61 @@
+# Credenciais, ambiente e certificados
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+.npmrc
+.secrets/
+# Dados de teste e exportações locais
+*.db
+*.db-*
+*.sqlite*
+*.dump
+*.bak
+/data/
+/private/
+/uploads/
+/exports/
+/backups/
+supabase/.temp/
+supabase/.branches/
+# Dependências, build, testes e deploy
+node_modules/
+.pnpm-store/
+.next/
+.turbo/
+.vercel/
+out/
+build/
+dist/
+coverage/
+playwright-report/
+test-results/
+blob-report/
+*.tsbuildinfo
+next-env.d.ts
+# Ambiente local, memória e agentes
+.claude/
+.agents/
+.codex/
+.impeccable/
+.ai-memory*/
+.ai-memory.toml
+CLAUDE.md
+AGENTS.md
+.mcp.json
+# Temporários e editores
+.DS_Store
+Thumbs.db
+*.log
+logs/
+*.swp
+*.tmp
+.cache/
+tmp/
+temp/
+.vscode/
+.idea/
+__pycache__/

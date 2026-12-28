@@ -1,0 +1,94 @@
+# Fono infantil • Piloto local 0.6
+
+O sistema reúne agenda, ficha, sessão, relatórios de evolução, atividades para casa e financeiro para fonoaudiólogos infantis autônomos. O painel segue o [Fern Vitals](https://templates.dellanio.com/?t=fern-vitals) e mantém o modelo A, com as metas na mesma lista. O nome é provisório. Use somente casos fictícios.
+
+## Experimentar sem instalação
+
+No repositório, use `npm ci` e `npm run build` para gerar a prévia na pasta `dist/`. No pacote pronto, abra `Fono_Infantil_0.6.html` diretamente no navegador. Se o visualizador de arquivos bloquear a interação, baixe o HTML e use um navegador atualizado. Esta prévia funciona sem instalar nada. Não pede conta. As alterações ficam nesse navegador se ele permitir o armazenamento local. Uma cópia nova do HTML não leva as alterações com ela.
+
+### Cadastro clínico
+
+1. Em **Crianças**, abra Lia Martins e escolha **Editar ficha**. Use os campos de queixa, diagnóstico ou hipótese e observações internas. O responsável principal pode ser diferente da pessoa que deu o consentimento. As observações privadas de cada contato ficam na ficha. Escolha outro responsável principal antes de remover o atual.
+2. Em **Anamnese**, preencha as seções disponíveis e salve parcialmente. Os campos da anamnese, telefones, e-mails e notas privadas não são inseridos automaticamente nos relatórios.
+3. Para testar uma pausa, alta ou arquivamento, use uma nova criança sem sessões ou horários pendentes. Os atendimentos em aberto, presenças sem evolução e agendamentos precisam ser resolvidos antes. Fichas inativas preservam o histórico e os relatórios. A interrupção revoga os links ativos. A restauração pela lista **Arquivadas** mantém a situação clínica anterior. Se necessário, altere a situação para ativa e gere um novo link.
+4. Contas antigas sem uma indicação de contato principal usam o primeiro responsável cadastrado até que a profissional confirme a escolha. O sistema não inventa datas de cadastro anteriores.
+
+### Relatórios personalizados
+
+Em **Relatórios**, selecione a criança, o período e o destinatário. A conclusão é um rascunho editável calculado com os dados do período. Os três modelos permitem identificar o destinatário, escrever orientações, selecionar trechos das sessões finalizadas e incluir o logotipo do perfil. As opções começam desmarcadas.
+
+| Modelo | Identificação opcional | Trechos disponíveis | Texto complementar |
+| --- | --- | --- | --- |
+| Família | Nome e parentesco do principal | Atividade e orientação à família | Para fazer em casa |
+| Escola | Nome da escola | Atividade | Estratégias em sala |
+| Médico | Diagnóstico ou hipótese | Atividade, resposta e próximo atendimento | Plano de acompanhamento |
+
+O relatório para a escola omite o nascimento. Todos os modelos trazem o nome da criança, a profissional, o período, os indicadores das metas, as sessões e as faltas. Revise o texto livre e os trechos na íntegra, pois podem conter informações pessoais. Use **Conferir conteúdo**, marque a revisão e emita. **Revisar** mantém a via anterior e exige nova seleção dos dados opcionais. Os rascunhos de cada período, criança e destinatário ficam separados enquanto a tela está aberta. Sair da tela descarta o texto ainda não emitido.
+
+### Atividade da família
+
+1. Em **Hoje**, abra **Atividade para casa** na sessão de Lia. A atividade também está disponível na sessão e na ficha, com os dados de cada atendimento.
+2. Confira o título, as instruções e a frequência. Escolha o prazo, marque **Revisei as instruções que a família verá** e selecione **Gerar link de teste**.
+3. Use **Ver como família**. Comente, toque em **Fizemos** e use **Voltar**. Confira o retorno na ficha. Depois, use **Revogar link** e confira o histórico. Essa simulação fica no mesmo navegador. Para testar um acesso separado, siga a seção do servidor.
+
+### Relatórios, cobranças e recibos
+
+1. Antes de concluir a sessão de hoje, abra **Relatórios** e mantenha Lia Martins, **Família** e o período de 90 dias. Confira as oito sessões e as 153 tentativas. Em **Nomear objetos**, 31 acertos sem apoio em 69 tentativas resultam em 45%. A primeira sessão teve 22% e a última, 63%. As faltas aparecem separadamente.
+2. Edite a conclusão, marque a revisão e selecione **Emitir versão 1**. Use **Baixar PDF** para obter a via emitida. **Revisar** prepara outra versão. A sequência vale para a mesma criança, período e destinatário. Use `npm run exemplos` para gerar as três amostras de relatório e um recibo em `dist/exemplos/`.
+3. Em **Financeiro**, observe o pacote de dez sessões. Oito já foram utilizadas. Dos R$ 1.200,00 contratados, R$ 600,00 foram recebidos. **Recibo 0001 · PDF** baixa a via desse pagamento parcial. Para simular a quitação, escolha **Registrar pagamento**, mantenha R$ 600,00 e clique em **Registrar e emitir recibo**. O valor a receber cai para zero e o recibo 0002 fica disponível.
+4. Em **Nova cobrança**, escolha avulso, pacote ou mensalidade. A data de cada sessão deve estar dentro do período contratado. A mensalidade tem quantidade definida e exige data final. O número da cobrança diferencia pacotes parecidos. Confira os valores e vínculos antes de confirmar, pois o piloto ainda não faz estorno.
+5. Em **Meu consultório** (avatar no topo ou **Perfil** no computador), escolha **Exportar dados e PDFs**. O ZIP inclui `consultorio.json` com os dados da conta, relatórios e recibos emitidos. Na versão com servidor, quando há compartilhamentos, o ZIP traz também `familia.json` com o histórico e os retornos, sem as chaves dos links. Guarde a cópia em local privado. As credenciais de acesso ficam fora da exportação. A cópia serve para consulta e ainda não pode ser reimportada.
+
+### Sessão, família e agenda
+
+1. Em **Hoje**, toque em **Retomar** ao lado de Lia Martins. É o exemplo com duas pessoas responsáveis pela criança e com horários reservados em quatro semanas.
+2. Toque em **Acerto** na meta **Nomear objetos**. O total passa de 19 para 20 e o indicador passa de 67% para 70%. Use **Desfazer** ou o botão de menos para corrigir. As teclas 1, 2 e 3 contam acerto, apoio e erro na meta selecionada. Ctrl + Z desfaz.
+3. Em **Revisar evolução**, confira 70%, 50% e 50%. Edite o texto e escolha **Finalizar evolução**. A agenda registra presença. Se houver apenas uma cobrança válida com saldo, ela vem selecionada. No exemplo, o saldo passará de duas sessões para uma. Para decidir depois, escolha **Vincular depois** antes de finalizar e acesse **Financeiro → Sessões sem cobrança → Vincular**. A pendência não impede a emissão de relatório. Em uma correção, o histórico preserva a versão anterior e a identificação profissional do fechamento.
+4. Em **Atividade para casa**, gere o acesso de teste e use **Ver como família**. A confirmação **Fizemos** e o comentário aparecem na ficha. Nenhuma mensagem é enviada, e o acesso não abre em outro dispositivo.
+5. No exemplo de Bento Costa, entre na ficha e observe que **Iniciar sessão** está indisponível. Preencha **Registrar consentimento** com dados de teste e salve. Agora é possível iniciar o atendimento.
+6. Em **Agenda**, escolha **Presença** para Caio Ramos. Selecione **Falta justificada** e salve. Use **Agendar reposição** e escolha um horário posterior livre. O horário original só passa a **Reposta** quando a reposição recebe presença manual ou sua evolução é finalizada. A presença manual deixa a evolução pendente.
+7. Para repetir o roteiro na prévia, use **Meu consultório → Restaurar exemplo**. A confirmação substitui as alterações locais da prévia 0.6.
+
+## Testar o consultório com login
+
+O servidor e o arquivo portátil têm armazenamentos separados. O servidor começa vazio. Para usar o login, abra um terminal na raiz do projeto com Node.js 24.24 e npm e execute os comandos abaixo. A primeira instalação precisa baixar as dependências.
+
+```sh
+npm ci
+npm run build
+npm start
+```
+
+Abra [o consultório local](http://127.0.0.1:3210/) no computador que executa o servidor. Escolha **Criar conta de teste**, use um e-mail fictício e uma senha exclusiva com pelo menos dez caracteres. Preencha o perfil e selecione **Usar exemplo fictício** ou cadastre uma criança. Para testar outra conta, saia em **Perfil** ou abra outro perfil de navegador. A nova conta começa sem fichas. Abas do mesmo navegador compartilham o login.
+
+- Para parar, use Ctrl + C. Ao executar `npm start` de novo, os dados permanecem em `data/` no computador. Evite iniciar duas instâncias sobre o mesmo diretório.
+- Para testar o código, execute `npm test`. O comando usa bancos temporários separados. O comando `npm run dev` abre somente a demonstração de interface. O HTML portátil é recriado em `dist/` a cada compilação.
+- O botão de retorno na sessão leva a **Hoje**. Uma abertura sem lançamentos não cria uma evolução pendente. A sessão é salva a partir do primeiro lançamento, anotação ou edição da atividade. A ficha com um único horário disponível no dia utiliza esse horário. Se houver mais de um, escolha na agenda.
+- A versão com servidor envia as gravações em ordem. Em caso de falha, mantenha a aba aberta e tente novamente. Se houver conflito de edição, baixe o rascunho para consulta antes de recarregar. Não há mesclagem automática nem importação do rascunho.
+
+### Portal no servidor local
+
+1. Na conta de teste com o exemplo de Lia, abra **Hoje → Atividade para casa**. Revise o texto que o responsável verá e escolha a validade de 1, 3, 7 ou 14 dias. Aguarde o salvamento e marque a revisão. Use **Gerar link local**.
+2. Use **Abrir como família** ou **Copiar mensagem**. Para um teste independente, cole apenas o endereço completo em outro navegador no mesmo computador. Não envie a mensagem. O endereço aponta para a máquina que executa o servidor. Quem tiver esse link poderá consultar a atividade e responder durante a validade.
+3. Confirme com **Fizemos**, com ou sem comentário. O responsável pode atualizar o comentário sem ler o texto anterior. A tela da família mostra o primeiro nome da criança, a identificação da profissional, a atividade, o prazo e o estado da confirmação. Evite incluir conteúdo privado no texto livre.
+4. De volta ao consultório, use **Atualizar** ou aguarde a atualização automática da aba visível. A resposta aparece na ficha. Revogue o link e abra o endereço antigo para conferir a mensagem de acesso indisponível. A revogação preserva o retorno já recebido. A retirada do consentimento no cadastro também desativa os acessos.
+5. O endereço só pode ser copiado na aba que o gerou, antes de recarregá-la. Para substituí-lo depois disso, revogue o acesso e gere outro. A página da família limpa o código da barra de endereços. Para reabrir a atividade, use novamente o endereço completo original ainda válido.
+
+### Recuperar uma cópia de teste
+
+Consulte o [guia de backup e restauração](docs/backup-local.md). O backup de todas as contas é manual, sem criptografia, e requer o servidor parado. Restaure em uma pasta nova. A restauração preserva as respostas e invalida os logins e links antigos somente na cópia restaurada.
+
+## Limites do piloto
+
+O servidor fica no computador local e usa PostgreSQL incorporado por PGlite. O banco é separado por conta, com uma linha de dados por consultório. Há um limite de 4 MiB por pedido de salvamento, incluindo a ficha, o histórico e o logotipo. O servidor local não fornece hospedagem, verificação de e-mail, recuperação de senha nem backup gerenciado. O navegador pode excluir os dados da prévia. A prévia 0.6 usa armazenamento próprio e não importa as alterações de prévias anteriores. Faça uma cópia com o servidor parado antes de abrir um banco anterior na nova versão. Evoluções finalizadas sem cobrança aparecem como pendências para vinculação manual.
+
+Não use dados de pacientes. O consentimento é simulado. O portal do servidor aceita acessos locais. A prévia HTML simula tudo no próprio navegador. Não há envio por WhatsApp nem endereço público. Os documentos são demonstrativos, sem valor clínico ou fiscal. Não há pagamento real, assinatura eletrônica, emissão fiscal ou envio automático. Os PDFs usam fontes locais com caracteres latinos. Caracteres ausentes, como alguns emojis, aparecem como ponto de interrogação.
+
+## Referências
+
+- [Cadastro e relatórios](docs/superpowers/plans/2026-12-27-cadastro-relatorios.md)
+- [Backup e restauração local](docs/backup-local.md)
+- [Licença Apache 2.0](LICENSE)
+- [Licença das fontes Manrope](src/fonts/OFL.txt)
+
+O HTML inclui avisos de licença das bibliotecas de interface, geração de PDFs, compactação e tipografia. A família tipográfica Manrope usa SIL OFL 1.1. As dependências do servidor são instaladas pelo npm com as versões do arquivo de travamento.

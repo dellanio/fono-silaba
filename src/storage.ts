@@ -1,0 +1,127 @@
+import { type Clinic, uid, validateClinic } from './clinic.ts'
+
+import { pilot } from './fixtures.ts'
+export type Account = { email: string; data: Clinic; revision: number }
+export type Operation = { data: Clinic; opId: string; revision: number }
+export type Status = { pending: number; error: string; conflict: boolean }
+export class RequestFailure extends Error {
+  status: number
+  constructor(message: string, status: number) {
+    super(message)
+    this.status = status
+  }
+}
+export async function api<T>(path: string, body?: object): Promise<T> {
+  let res
+  try {
+    res = await fetch('/api/' + path, {
+      credentials: path.startsWith('portal/') ? 'omit' : 'same-origin',
+      method: body ? (path === 'data' ? 'PUT' : 'POST') : 'GET',
+      headers: { 'Content-Type': 'application/json', 'X-Fono': '1' },
+      signal: AbortSignal.timeout(18000),
+      body: body ? JSON.stringify(body) : undefined,
+    })
+  } catch {
+    throw new Error('Sem conexão com o servidor local.')
+  }
+  const value = await res.json()
+  if (!res.ok)
+    throw new RequestFailure(
+      value.error || 'Não foi possível salvar.',
+      res.status,
+    )
+  return value
+}
+export function changesQueue(
+  revision: number,
+  write: (op: Operation) => Promise<{ revision: number }>,
+  report: (s: Status) => void,
+) {
+  const entries: Omit<Operation, 'revision'>[] = []
+  let running: Promise<void> | undefined
+  let error = '',
+    conflict = false
+  const update = () => report({ pending: entries.length, error, conflict })
+  const drain = async () => {
+    while (entries.length && !error) {
+      try {
+        const result = await write({ ...entries[0], revision })
+        revision = result.revision
+        entries.shift()
+      } catch (e) {
+        error =
+          e instanceof Error ? e.message : 'Falha ao salvar. Tente novamente.'
+        conflict = e instanceof RequestFailure && e.status === 409
+      }
+      update()
+    }
+  }
+  const flush = () => {
+    if (!running)
+      running = drain().finally(() => {
+        running = undefined
+        if (entries.length && !error) void flush()
+      })
+    return running
+  }
+  return {
+    add(data: Clinic) {
+      entries.push({ data, opId: uid() })
+      update()
+      void flush()
+    },
+    flush,
+    retry() {
+      error = ''
+      conflict = false
+      update()
+      return flush()
+    },
+    get revision() {
+      return revision
+    },
+    get pending() {
+      return entries.length > 0
+    },
+  }
+}
+
+const key = 'fono.fern.preview.06'
+const conflictText =
+  'Os dados foram alterados em outra aba. Salve uma cópia antes de recarregar.'
+export function portable() {
+  let expected: string | null = null
+  let data = pilot()
+  let available = true
+  try {
+    expected = localStorage.getItem(key)
+    if (expected) {
+      const original = JSON.parse(expected)
+      validateClinic(original, original)
+      data = original
+    }
+  } catch {
+    available = false
+  }
+  function write(next: Clinic) {
+    if (!available) return
+    try {
+      if (localStorage.getItem(key) !== expected)
+        throw new RequestFailure(conflictText, 409)
+      const value = JSON.stringify(next)
+      localStorage.setItem(key, value)
+      expected = value
+    } catch (e) {
+      if (e instanceof RequestFailure) throw e
+      available = false
+    }
+  }
+  if (!expected) write(data)
+  return {
+    data,
+    write,
+    get saved() {
+      return available
+    },
+  }
+}

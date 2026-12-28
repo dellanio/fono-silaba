@@ -1,0 +1,438 @@
+.sch-page,
+.sch-dialog {
+  --sch-pad: clamp(16px, 1.9vw, 27px);
+  --sch-gap: clamp(13px, 1.25vw, 20px);
+  color: var(--ink);
+  font-size: 16px;
+  overflow-wrap: anywhere;
+  text-align: left;
+  min-width: 0;
+}
+.sch-page svg,
+.sch-dialog svg {
+  stroke-width: 1.75;
+}
+.sch-title h1 {
+  font-size: clamp(25px, 2.8vw, 36px);
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.045em;
+}
+.sch-page h2,
+.sch-dialog h2,
+.sch-page h3 {
+  font-weight: 550;
+  font-size: clamp(19px, 1.6vw, 23px);
+  letter-spacing: -0.035em;
+  line-height: 1.25;
+}
+.sch-row,
+.sch-inline,
+.sch-btn,
+.sch-icon,
+.sch-saved,
+.sch-child,
+.sch-tags,
+.sch-link {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 8px;
+}
+.sch-row {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.sch-btn,
+.sch-icon {
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 999px;
+  min-height: 44px;
+  background: var(--surface-soft);
+  padding: 9px 16px;
+}
+.sch-icon {
+  width: 44px;
+  padding: 0;
+  flex: none;
+}
+.sch-dark {
+  background: var(--ink);
+  color: var(--surface);
+}
+.sch-btn:not(:disabled):hover,
+.sch-icon:hover {
+  box-shadow: var(--shadow);
+}
+.sch-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(255px, 25vw, 320px);
+  gap: var(--sch-gap);
+  margin-top: var(--sch-gap);
+}
+.sch-calendar,
+.sch-slot,
+.sch-empty,
+.sch-pending,
+.sch-summary,
+.sch-dialog {
+  border-radius: 18px;
+  background: var(--surface);
+  padding: var(--sch-pad);
+}
+.sch-calendar {
+  padding-top: clamp(12px, 1.2vw, 20px);
+}
+.sch-tools h2::first-letter,
+.sch-current h2::first-letter {
+  text-transform: uppercase;
+}
+.sch-tools .sch-btn,
+.sch-tools .sch-icon,
+.sch-attend,
+.sch-dialog .sch-icon {
+  background: var(--app-bg);
+}
+.sch-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: clamp(1px, 0.8vw, 12px);
+  margin-top: 16px;
+}
+.sch-day {
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+  border: 1px solid transparent;
+  border-radius: 17px;
+  background: #ecefe9;
+  color: var(--ink-muted);
+  font-size: 14px;
+  gap: 3px;
+  padding: 11px 0;
+}
+.sch-day strong {
+  color: var(--ink);
+  font-weight: 350;
+  font-size: clamp(22px, 2.1vw, 31px);
+}
+.sch-day small {
+  font-size: 12px;
+}
+.sch-day[aria-current='date'] {
+  border-color: var(--sage-dark);
+}
+.sch-day:hover {
+  background: var(--surface-soft);
+}
+.sch-day[aria-pressed='true'],
+.sch-day[aria-pressed='true'] strong {
+  background: var(--ink);
+  color: var(--surface);
+}
+.sch-current {
+  margin: var(--sch-gap) 0 10px;
+  gap: 6px;
+}
+.sch-current input,
+.sch-form input,
+.sch-form select {
+  background: #fff;
+  border: 1px solid #abb7aa;
+  border-radius: 12px;
+  display: block;
+  font-size: 16px;
+  font-weight: 500;
+  min-height: 46px;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  color: var(--ink);
+  padding: 10px 13px;
+  color-scheme: light;
+}
+.sch-current input {
+  min-height: 44px;
+  max-width: 168px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border-color: transparent;
+  background: var(--surface);
+  font-size: 15px;
+}
+.sch-list {
+  display: grid;
+  gap: 8px;
+}
+.sch-saved {
+  font-size: 14px;
+  color: var(--ink-muted);
+  margin: 12px 0;
+}
+.sch-slot {
+  display: grid;
+  grid-template-columns: 82px minmax(0, 1fr) auto;
+  align-items: center;
+  padding-block: 14px 17px;
+  gap: var(--sch-gap);
+}
+.sch-time {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  border-right: 1px solid var(--hairline);
+}
+.sch-time strong {
+  font-size: 25px;
+  font-weight: 400;
+  letter-spacing: -0.03em;
+}
+.sch-time small,
+.sch-tags,
+.sch-pending small,
+.sch-link {
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+.sch-child {
+  text-align: left;
+  font-size: 18px;
+  font-weight: 600;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 5px 0;
+  letter-spacing: -0.025em;
+}
+.sch-child:hover,
+.sch-link:hover,
+.sch-pending button:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.sch-tags {
+  flex-wrap: wrap;
+  gap: 5px 9px;
+}
+.sch-status {
+  display: inline-block;
+  padding: 4px 11px;
+  background: var(--app-bg);
+  color: var(--ink-muted);
+  border-radius: 999px;
+  font-weight: 600;
+}
+.sch-missed,
+.sch-justified {
+  background: var(--accent-warm-soft);
+  color: #73391f;
+}
+.sch-present,
+.sch-replaced {
+  background: var(--surface-soft);
+}
+.sch-link {
+  min-height: 44px;
+  text-align: left;
+  font-weight: 600;
+}
+.sch-empty {
+  display: grid;
+  gap: 14px;
+  justify-items: center;
+  text-align: center;
+  padding-block: clamp(32px, 6vw, 78px);
+}
+.sch-empty p,
+.sch-pending p,
+.sch-note {
+  color: var(--ink-muted);
+  font-size: 15px;
+  line-height: 1.55;
+}
+.sch-empty p {
+  max-width: 36ch;
+}
+.sch-aside {
+  display: grid;
+  align-content: start;
+  gap: var(--sch-gap);
+}
+.sch-summary {
+  background: linear-gradient(160deg, #9bb39c, var(--sage-light));
+  border-radius: 20px;
+  font-size: 14px;
+}
+.sch-summary p {
+  margin-top: 6px;
+}
+.sch-values {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 17px;
+  padding: 24px 0;
+  margin-bottom: 18px;
+  border-bottom: 1px solid #1d212026;
+}
+.sch-values strong {
+  display: block;
+  font-size: 35px;
+  line-height: 1.24;
+  font-weight: 300;
+  letter-spacing: -0.04em;
+}
+.sch-pending p {
+  margin-top: 12px;
+}
+.sch-pending button {
+  width: 100%;
+  flex-wrap: nowrap;
+  text-align: left;
+  min-height: 48px;
+  border-top: 1px solid var(--hairline);
+  padding: 14px 0 4px;
+  margin-top: 12px;
+  font-weight: 600;
+}
+.sch-pending small {
+  display: block;
+  margin-top: 3px;
+  font-weight: 500;
+}
+.sch-dialog {
+  width: min(470px, calc(100vw - 28px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  border: 0;
+  box-shadow: 0 26px 75px #172a1e2e;
+  overscroll-behavior: contain;
+}
+.sch-dialog::backdrop {
+  background: #1a281f61;
+  backdrop-filter: blur(4px);
+}
+.sch-form {
+  display: grid;
+  gap: 16px;
+  margin-top: 15px;
+}
+.sch-form label {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.sch-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px;
+}
+.sch-form .sch-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  min-height: 44px;
+}
+.sch-form .sch-check input {
+  accent-color: var(--sage-dark);
+  min-height: 20px;
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.sch-form .sch-dark {
+  min-height: 48px;
+}
+.sch-alert {
+  color: #683720;
+  background: var(--accent-warm-soft);
+  border-radius: 12px;
+  padding: 12px;
+  font-size: 15px;
+}
+@media (max-width: 1100px) {
+  .sch-controls .sch-btn {
+    padding-inline: 12px;
+    font-size: 13px;
+    gap: 6px;
+  }
+  .sch-day small span {
+    display: none;
+  }
+  .sch-slot {
+    grid-template-columns: 73px minmax(0, 1fr) auto;
+  }
+}
+@media (max-width: 970px) {
+  .sch-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sch-aside {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+@media (max-width: 705px) {
+  .sch-aside {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sch-calendar {
+    padding: 12px;
+  }
+  .sch-tools {
+    gap: 6px;
+  }
+  .sch-tools .sch-inline {
+    gap: 5px;
+  }
+  .sch-tools .sch-btn {
+    padding-inline: 12px;
+  }
+  .sch-week {
+    gap: 4px;
+    margin-top: 10px;
+  }
+  .sch-day {
+    font-size: 12px;
+    border-radius: 13px;
+    padding-block: 8px;
+  }
+  .sch-slot {
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 12px;
+    padding-block: 10px 14px;
+  }
+  .sch-controls {
+    grid-column: 1/-1;
+    flex-wrap: wrap;
+  }
+  .sch-controls:empty {
+    display: none;
+  }
+  .sch-controls .sch-btn {
+    flex: auto;
+  }
+}
+@media (max-width: 470px) {
+  .sch-title .sch-btn {
+    padding-inline: 13px;
+  }
+  .sch-current input {
+    max-width: 148px;
+    font-size: 14px;
+  }
+  .sch-tools h2 {
+    font-size: 17px;
+    max-width: 40%;
+  }
+  .sch-tools .sch-inline {
+    margin-left: auto;
+  }
+  .sch-week {
+    gap: 2px;
+  }
+}
