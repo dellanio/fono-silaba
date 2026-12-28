@@ -1,10 +1,10 @@
 import { type Clinic, today } from './clinic'
 import { RequestFailure } from './storage'
-import { documentKind, documentName, type OfficeDocument } from './filenames'
+import { documentKind, documentName, type DocumentRequest } from './filenames'
 export async function downloadFile(
   data: Clinic,
   revision: number | null,
-  item?: OfficeDocument,
+  item?: DocumentRequest,
 ) {
   let blob: Blob
   if (revision !== null) {
@@ -26,10 +26,14 @@ export async function downloadFile(
   } else {
     throw new Error('Entre no consultório para baixar documentos.')
   }
+  saveBlob(blob, item ? documentName(item) : 'Consultorio_' + today() + '.zip')
+}
+
+export function saveBlob(blob: Blob, name: string) {
   const a = document.createElement('a')
   const url = URL.createObjectURL(blob)
   a.href = url
-  a.download = item ? documentName(item) : 'Consultorio_' + today() + '.zip'
+  a.download = name
   document.body.appendChild(a)
   a.click()
   a.remove()

@@ -10,7 +10,8 @@ import fontkit from '@pdf-lib/fontkit'
 import { strToU8, zipSync } from 'fflate'
 import { noteLabels, reportTemplates, type Report } from './reports.ts'
 import { currency, ledger, type Receipt } from './billing.ts'
-import { type Clinic, prettyDate } from './clinic.ts'
+import { medicalRecord } from './medicalRecord.ts'
+import { type Clinic, prettyDate, today } from './clinic.ts'
 import { total, percent, type Counts } from './domain.ts'
 
 type Fonts = { regular: Uint8Array | string; bold: Uint8Array | string }
@@ -29,6 +30,7 @@ const ink = color(0x1d3027),
   line = color(0xd6ded6),
   rust = color(0x864123),
   pale = color(0xf9e0d5)
+const flat = (value: string) => value.replace(/\s+/g, ' ').trim()
 const rate = (counts: Counts) => (total(counts) ? percent(counts) + '%' : '—')
 
 async function embedLogo(doc: PDFDocument, data: string) {
@@ -76,7 +78,10 @@ async function layout(
   number: string,
   issued: string,
   fonts: Fonts,
-  edition?: { logo?: string; recipient: Report['recipient'] } | 'care-plan',
+  edition?:
+    | { logo?: string; recipient: Report['recipient'] }
+    | 'care-plan'
+    | 'medical-record',
 ) {
   const doc = await PDFDocument.create({ updateMetadata: false })
   doc.registerFontkit(fontkit)
@@ -85,9 +90,15 @@ async function layout(
   doc.setModificationDate(when)
   doc.setTitle(title + ' · Demonstração')
   const plan = edition === 'care-plan'
-  doc.setCreator('Fono infantil ' + (plan ? '0.9' : edition ? '0.6' : '0.4'))
+  const record = edition === 'medical-record'
+  doc.setCreator(
+    'Fono infantil ' +
+      (record ? '1.0' : plan ? '0.9' : edition ? '0.6' : '0.4'),
+  )
   const image =
-    !plan && edition?.logo ? await embedLogo(doc, edition.logo) : undefined
+    !record && !plan && edition?.logo
+      ? await embedLogo(doc, edition.logo)
+      : undefined
   const [regular, bold] = await Promise.all([
     doc.embedFont(fonts.regular, {
       customName: 'ManropeRegular',
@@ -176,9 +187,11 @@ async function layout(
     text('DEMONSTRAÇÃO', R - 55.5, 34, 8.4, bold, rust, 'center')
     if (edition) {
       text(
-        plan
-          ? 'FONOAUDIOLOGIA    /    PEI'
-          : 'RELATÓRIO    /    ' + edition.recipient.toUpperCase(),
+        record
+          ? 'CONFIDENCIAL    /    USO INTERNO'
+          : plan
+            ? 'FONOAUDIOLOGIA    /    PEI'
+            : 'RELATÓRIO    /    ' + edition.recipient.toUpperCase(),
         R - 125,
         34,
         8.6,
@@ -468,7 +481,6 @@ async function personalizedReport(
     school = r.recipient === 'Escola',
     medical = r.recipient === 'Médico'
   const accent = family ? color(0xab5838) : school ? pine : color(0x315c63)
-  const flat = (value: string) => value.replace(/\s+/g, ' ').trim()
   const fitNumber = (n: number, width: number, size: number) =>
     Math.min(size, width / bold.widthOfTextAtSize(String(n), 1))
   const rows = (
@@ -824,7 +836,6 @@ export async function renderCarePlan(plan: CarePlan, fonts: Fonts) {
     'care-plan',
   )
   const { text, box, rule, wrap, space, bold, regular } = p
-  const flat = (s: string) => s.replace(/\s+/g, ' ').trim()
   const names = wrap(flat(plan.childName), CW - 167, 14, bold)
   const schools = plan.schoolName
     ? wrap(flat(plan.schoolName), CW - 167, 10)
@@ -929,6 +940,180 @@ export async function renderCarePlan(plan: CarePlan, fonts: Fonts) {
     crfa: flat(plan.crfa),
     office: flat(plan.office),
   })
+  return p.finish()
+}
+
+// O prontuário é uma cópia de consulta da ficha na data indicada. Nenhum
+// identificador ou texto de outro cadastro integra o nome ou os metadados.
+export async function renderMedicalRecord(
+  data: Clinic,
+  childId: string,
+  fonts: Fonts,
+  links: FamilyLink[] = [],
+  day = today(),
+): Promise<Uint8Array> {
+  const { child, sections, visits, closed } = medicalRecord(
+    data,
+    childId,
+    links,
+  )
+  const name = flat(child.name)
+  const shortName = name.length <= 22 ? name : name.slice(0, 21) + '…'
+  const p = await layout(
+    'Prontuário clínico',
+    shortName + '  ·  ' + prettyDate(child.birth),
+    day,
+    fonts,
+    'medical-record',
+  )
+  const { regular, bold, box, text, rule, wrap, space } = p
+  const names = wrap(name, CW - 164, 15, bold)
+  const height = names.length * 19 + 43
+  box(L, p.y, CW, height)
+  box(L, p.y, 3, height, pine)
+  names.forEach((s, i) => text(s, L + 15, p.y + 11 + i * 19, 15, bold))
+  text(
+    'Nascimento em ' + prettyDate(child.birth),
+    L + 15,
+    p.y + height - 23,
+    10,
+    regular,
+    soft,
+  )
+  box(R - 133, p.y + 10, 0.7, height - 20, line)
+  text(
+    'Sessões finalizadas',
+    R - 67,
+    p.y + height / 2 - 16,
+    9.4,
+    regular,
+    soft,
+    'center',
+  )
+  text(
+    closed + ' de ' + visits,
+    R - 67,
+    p.y + height / 2 - 3,
+    13,
+    bold,
+    pine,
+    'center',
+  )
+  p.y += height + 5
+  for (const [index, section] of sections.entries()) {
+    const n = String(index + 1).padStart(2, '0')
+    function chapter(continued = false) {
+      p.y += 10
+      box(L, p.y, 25, 21, pine)
+      text(n, L + 12.5, p.y + 4, 9.6, bold, rgb(1, 1, 1), 'center')
+      text(section.title, L + 33, p.y, 14, bold)
+      if (continued) text('Continuação', R, p.y + 4, 9, regular, soft, 'right')
+      p.y += 28
+    }
+    let first = true
+    for (const entry of section.entries) {
+      // Os rótulos são da aplicação. Quebrar também valores sem espaços e
+      // repetir o título da seção e o contexto da entrada em cada página.
+      const fields = entry.fields.flatMap(([label, value]) => {
+        if (!value?.trim()) return []
+        return [
+          {
+            label: wrap(label, 127, 9.2, bold),
+            lines: wrap(
+              value.trim().replace(/\n(\s*\n)+/g, '\n\n'),
+              CW - 140,
+              10.3,
+            ),
+          },
+        ]
+      })
+      const measures = (entry.measures ?? []).map((m) => ({
+        ...m,
+        lines: wrap(flat(m.name), CW - 295, 9.6),
+      }))
+      const heading = () => {
+        if (entry.heading) {
+          box(L, p.y, CW, 20)
+          text(entry.heading, L + 7, p.y + 4, 10, bold, pine)
+          p.y += 25
+        }
+      }
+      const nextPage = () => {
+        space(B)
+        chapter(true)
+        heading()
+      }
+      const fieldHeight = fields.reduce(
+        (h, f) => h + 4 + 14 * Math.max(f.lines.length, f.label.length),
+        0,
+      )
+      const tableHeight = measures.length
+        ? 22 + measures.reduce((h, m) => h + 6 + 14 * m.lines.length, 0)
+        : 0
+      const required =
+        (first ? 38 : 0) + (entry.heading ? 25 : 0) + fieldHeight + tableHeight
+      // Manter registros curtos juntos. Reservar ao menos as primeiras
+      // linhas dos mais longos junto com o título.
+      const moved = space(required <= 340 ? required : 112)
+      if (first || moved) chapter(!first)
+      first = false
+      heading()
+      for (const field of fields) {
+        let row = 0
+        while (row < field.lines.length) {
+          const min = Math.max(
+            field.label.length,
+            Math.min(field.lines.length - row, 2),
+          )
+          if (p.y + min * 14 > B) nextPage()
+          field.label.forEach((label, i) =>
+            text(label, L + 1, p.y + i * 14, 9.2, bold, soft),
+          )
+          const count = Math.min(
+            Math.floor((B - p.y) / 14),
+            field.lines.length - row,
+          )
+          for (let i = 0; i < count; i++) {
+            const s = field.lines[row + i]
+            if (s) text(s, L + 140, p.y + 14 * i, 10.3, regular)
+          }
+          p.y += 14 * Math.max(count, field.label.length)
+          row += count
+        }
+        p.y += 4
+      }
+      function columns() {
+        box(L, p.y, CW, 17, mist)
+        text('Meta', L + 7, p.y + 3, 9, bold, pine)
+        ;['Sem apoio', 'Com apoio', 'Erros', 'Total'].forEach((s, j) =>
+          text(s, R - 202 + j * 64, p.y + 3, 9, bold, pine, 'right'),
+        )
+        p.y += 17
+      }
+      for (const [i, m] of measures.entries()) {
+        const h = 6 + m.lines.length * 14
+        if (p.y + h + (i ? 0 : 17) > B) {
+          nextPage()
+          columns()
+        } else if (!i) columns()
+        m.lines.forEach((s, j) => text(s, L + 7, p.y + 3 + j * 14, 9.6))
+        ;[...m.counts, total(m.counts)].forEach((value, j) =>
+          text(
+            String(value),
+            R - 202 + j * 64,
+            p.y + 3,
+            9.6,
+            j === 3 ? bold : regular,
+            ink,
+            'right',
+          ),
+        )
+        p.y += h
+        rule(p.y)
+      }
+      if (entry.heading || fields.length > 1) p.y += 6
+    }
+  }
   return p.finish()
 }
 

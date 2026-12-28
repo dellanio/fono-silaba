@@ -1,3 +1,4 @@
+import { historyLabels as historySections } from './historyLabels'
 import { useState } from 'react'
 import {
   Archive,
@@ -11,6 +12,8 @@ import {
   ChevronRight,
   CircleAlert,
   FileText,
+  FileUp,
+  FolderHeart,
   Home,
   Pencil,
   Play,
@@ -57,23 +60,14 @@ export type ChildrenProps = {
   start: (id: string) => void
   resume: (visitId: string) => void
   links?: FamilyLink[]
+  openImport?: () => void
+  openRecord?: (id: string) => void
   openPlan?: (id: string) => void
   openFamily?: (id: string) => void
   finance?: (id: string) => void
   reports?: (id: string) => void
 }
 
-const historySections = {
-  birth: 'Gestação e parto',
-  motor: 'Desenvolvimento motor',
-  speech: 'Fala e linguagem',
-  hearing: 'Audição',
-  eating: 'Alimentação e hábitos orais',
-  sleep: 'Sono',
-  school: 'Vida escolar',
-  family: 'Histórico familiar',
-  expectation: 'Expectativa da família',
-}
 const statusLabels = {
   active: 'Ativa',
   paused: 'Pausada',
@@ -108,7 +102,7 @@ function emptyChild(): Child {
   }
 }
 
-function Directory({ data, select }: ChildrenProps) {
+function Directory({ data, select, openImport }: ChildrenProps) {
   const [q, setQ] = useState('')
   const [pending, setPending] = useState(false)
   const [archived, setArchived] = useState(false)
@@ -130,13 +124,21 @@ function Directory({ data, select }: ChildrenProps) {
     <section className="kids">
       <div className="kids-line">
         <h1>Crianças</h1>
-        <button
-          className="kids-btn kids-dark"
-          onClick={() => select(null, true)}
-        >
-          <Plus size={18} />
-          Cadastrar criança
-        </button>
+        <div className="kids-group rec-actions">
+          {openImport && (
+            <button className="kids-btn" onClick={openImport}>
+              <FileUp size={17} />
+              Importar fichas
+            </button>
+          )}
+          <button
+            className="kids-btn kids-dark"
+            onClick={() => select(null, true)}
+          >
+            <Plus size={18} />
+            Cadastrar criança
+          </button>
+        </div>
       </div>
       {data.children.length === 0 ? (
         <div className="kids-card kids-blank">
@@ -882,6 +884,7 @@ function ChildRecord({
   resume,
   links = [],
   openPlan,
+  openRecord,
   openFamily,
   finance,
   reports,
@@ -940,17 +943,25 @@ function ChildRecord({
           <ArrowLeft size={17} />
           Crianças
         </button>
-        {!archived && (
-          <div className="kids-group kids-actions">
-            <button className="kids-link" onClick={() => edit('archive')}>
-              <Archive size={16} /> Arquivar ficha
+        <div className="kids-group kids-actions">
+          {openRecord && (
+            <button className="kids-btn" onClick={() => openRecord(child.id)}>
+              <FolderHeart size={17} />
+              Prontuário
             </button>
-            <button className="kids-btn" onClick={() => edit('register')}>
-              <Pencil size={16} />
-              Editar ficha
-            </button>
-          </div>
-        )}
+          )}
+          {!archived && (
+            <>
+              <button className="kids-link" onClick={() => edit('archive')}>
+                <Archive size={16} /> Arquivar ficha
+              </button>
+              <button className="kids-btn" onClick={() => edit('register')}>
+                <Pencil size={16} />
+                Editar ficha
+              </button>
+            </>
+          )}
+        </div>
       </div>
       <div className="kids-line kids-person">
         <div className="kids-group">

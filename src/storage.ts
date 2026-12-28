@@ -1,6 +1,6 @@
 import { type Clinic, uid, validateClinic } from './clinic.ts'
 
-import { pilotWithPlan } from './fixtures.ts'
+import { pilotWithRecords } from './fixtures.ts'
 export type Account = { email: string; data: Clinic; revision: number }
 export type Operation = { data: Clinic; opId: string; revision: number }
 export type Status = { pending: number; error: string; conflict: boolean }
@@ -86,12 +86,12 @@ export function changesQueue(
   }
 }
 
-const key = 'fono.fern.preview.09'
+const key = 'fono.fern.preview.10'
 const conflictText =
   'Os dados foram alterados em outra aba. Salve uma cópia antes de recarregar.'
 export function portable() {
   let expected: string | null = null
-  let data = pilotWithPlan()
+  let data = pilotWithRecords()
   let available = true
   try {
     expected = localStorage.getItem(key)

@@ -60,4 +60,4 @@ if (
   throw Error('Arquivo incompleto')
 if (!page.includes('data-preview="true"'))
   throw Error('Falta identificar a prévia')
-fs.writeFileSync('dist/Fono_Infantil_0.9.html', page)
+fs.writeFileSync('dist/Fono_Infantil_1.0.html', page)

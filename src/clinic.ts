@@ -57,6 +57,16 @@ export type Child = {
   goals: Goal[]
   history: Record<string, string>
 }
+// Registros de outra origem preservam o texto e a autoria informados.
+// Não são atendimentos do consultório e não criam contagens nem cobranças.
+export type ImportedHistory = {
+  id: string
+  childId: string
+  date: string
+  author: string
+  text: string
+  importedOn: string
+}
 export type Visit = {
   id: string
   childId: string
@@ -82,6 +92,7 @@ export type Appointment = {
   replacementFor: string | null
 }
 export type Clinic = {
+  importedHistory?: ImportedHistory[]
   billing?: Billing
   reports?: Report[]
   carePlans?: CarePlan[]
@@ -403,6 +414,71 @@ const equal = (a: unknown, b: unknown): boolean => {
 }
 export { date as validClinicDate, equal as sameRecord }
 
+export function importedHistoryKey(note: ImportedHistory) {
+  const content = note.text
+    .normalize('NFC')
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, ' ')
+  return JSON.stringify([note.childId, note.date, content])
+}
+
+function validateImportedHistory(
+  data: Clinic,
+  previous: Clinic | undefined,
+  children: Map<string, Child>,
+  now: string,
+) {
+  // A contagem de tentativas no navegador reaproveita as mesmas listas.
+  // A restauração, que passa o mesmo consultório duas vezes, valida tudo.
+  if (
+    previous &&
+    previous !== data &&
+    previous.children === data.children &&
+    previous.importedHistory === data.importedHistory
+  )
+    return
+  const items = data.importedHistory === undefined ? [] : data.importedHistory
+  const prior = previous?.importedHistory ?? []
+  unique(items)
+  requireThat(
+    items.length >= prior.length &&
+      prior.every((item, index) => equal(item, items[index])),
+    'Preserve o histórico importado. As anotações existentes não podem ser alteradas ou excluídas.',
+  )
+  const seen = new Set<string>()
+  for (const [index, item] of items.entries()) {
+    const child = children.get(item.childId)
+    requireThat(
+      child &&
+        Object.keys(item).length === 6 &&
+        date(item.date) &&
+        item.date >= child.birth &&
+        date(item.importedOn) &&
+        item.date <= item.importedOn &&
+        item.importedOn <= now &&
+        text(item.author) &&
+        !item.author.includes('\0') &&
+        text(item.text, 4000, true) &&
+        !item.text.includes('\0'),
+      'Confira a criança, a data, a autoria e o texto da anotação importada.',
+    )
+    if (previous && index >= prior.length) {
+      requireThat(
+        !child.archivedAt,
+        'Restaure a ficha antes de importar o histórico.',
+      )
+      requireThat(
+        item.importedOn === now,
+        'Confira a data de importação do histórico.',
+      )
+    }
+    const key = importedHistoryKey(item)
+    requireThat(!seen.has(key), 'O histórico contém uma anotação repetida.')
+    seen.add(key)
+  }
+}
+
 function validateFamily(f: FamilyState, child: Child) {
   const activity = (a: Activity, required: boolean) =>
     text(a.title, 90, required) &&
@@ -670,4 +746,5 @@ export function validateClinic(d: Clinic, previous?: Clinic) {
   validateBilling(d, previous)
   validateReports(d, previous)
   validateCarePlans(d, previous)
+  validateImportedHistory(d, previous, children, now)
 }

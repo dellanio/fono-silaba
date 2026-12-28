@@ -1,6 +1,6 @@
 {
   "name": "sistema-fono",
-  "version": "0.9.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -25,6 +25,7 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@xmldom/xmldom": "0.9.12",
     "typescript": "6.0.3",
     "vite": "8.1.5"
   }

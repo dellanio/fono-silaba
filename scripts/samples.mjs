@@ -1,16 +1,19 @@
+import { templateRows, csvText } from '../src/importTemplates.ts'
+import { workbook } from '../src/tabular.ts'
 import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fonts } from '../server/fonts.mjs'
-import { pilotWithPlan, sampleDocuments } from '../src/fixtures.ts'
+import { pilotWithRecords, sampleDocuments } from '../src/fixtures.ts'
 import { makeReport, reportChoices } from '../src/reports.ts'
 import {
   renderReport,
   renderReceipt,
   renderCarePlan,
+  renderMedicalRecord,
 } from '../src/documents.ts'
 
 const output = process.argv[2] || 'dist/exemplos'
-const clinic = pilotWithPlan()
+const clinic = pilotWithRecords()
 const { report, receipt } = sampleDocuments(clinic)
 const scope = { childId: report.childId, start: report.start, end: report.end }
 const examples = [
@@ -80,3 +83,19 @@ await writeFile(
   path.join(output, 'Plano_Individual_0.9.pdf'),
   await renderCarePlan(clinic.carePlans[0], fonts),
 )
+
+await writeFile(
+  path.join(output, 'Prontuario_Exemplo_1.0.pdf'),
+  await renderMedicalRecord(
+    { ...clinic, reports: [report] },
+    clinic.children[0].id,
+    fonts,
+  ),
+)
+
+for (const history of [false, true]) {
+  const name = 'Modelo_' + (history ? 'Historico' : 'Fichas') + '_1.0'
+  const rows = templateRows(history)
+  await writeFile(path.join(output, name + '.csv'), csvText(rows))
+  await writeFile(path.join(output, name + '.xlsx'), workbook(rows))
+}

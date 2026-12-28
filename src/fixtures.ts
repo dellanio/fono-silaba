@@ -2,6 +2,7 @@ import {
   example,
   openVisit,
   updateVisit,
+  uid,
   addDays,
   today,
   type Profile,
@@ -147,6 +148,23 @@ export function pilotWithPlan(profile?: Profile): Clinic {
     profile ? day : addDays(day, -56),
   )
   return { ...data, carePlans: [plan] }
+}
+
+export function pilotWithRecords(profile?: Profile): Clinic {
+  const data = pilotWithPlan(profile)
+  return {
+    ...data,
+    importedHistory: [
+      {
+        id: uid(),
+        childId: data.children[0].id,
+        date: addDays(today(), -63),
+        author: 'Marina Alves',
+        text: 'Primeiro encontro com a família. Lia escolheu um livro de figuras e contou uma cena da história com a mãe.',
+        importedOn: today(),
+      },
+    ],
+  }
 }
 
 export function sampleDocuments(d = pilot()) {

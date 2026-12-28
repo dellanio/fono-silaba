@@ -83,7 +83,17 @@ test('portal da família com dois consultórios e acesso sem login', async (t) =
     let { cookie, revision } = initial
     const data = example(initial.data.profile)
     const visit = data.visits[0]
-    if (tag === 'a')
+    if (tag === 'a') {
+      data.importedHistory = [
+        {
+          id: 'historico',
+          childId: visit.childId,
+          date: today(),
+          importedOn: today(),
+          text: 'Anotação importada privada',
+          author: 'Autoria antiga',
+        },
+      ]
       data.carePlans = [
         makeCarePlan(data, {
           childId: visit.childId,
@@ -95,6 +105,7 @@ test('portal da família com dois consultórios e acesso sem login', async (t) =
           reflection: '',
         }),
       ]
+    }
     visit.session.note.observation = 'Nota exclusiva da profissional'
     data.children[0].history = { speech: 'Histórico privado' }
     // As contas podem ter o mesmo identificador de visita sem compartilhar vínculos.
@@ -415,7 +426,10 @@ test('portal da família com dois consultórios e acesso sem login', async (t) =
             ? ['planos/1_' + documentName(a.data.carePlans[0])]
             : []),
         ])
-        assert.doesNotMatch(strFromU8(files['familia.json']), /carePlans|PEI/)
+        assert.doesNotMatch(
+          strFromU8(files['familia.json']),
+          /carePlans|PEI|Anotação importada privada|importedHistory/,
+        )
         assert.deepEqual(JSON.parse(strFromU8(files['familia.json'])), {
           links: await owner.list(),
         })
@@ -583,7 +597,9 @@ test('portal da família com dois consultórios e acesso sem login', async (t) =
         a.data.activityTemplates,
       )
       await b.login()
-      assert.equal((await b.me()).data.activityTemplates, undefined)
+      const secondAccount = (await b.me()).data
+      assert.equal(secondAccount.activityTemplates, undefined)
+      assert.equal(secondAccount.importedHistory, undefined)
       await a.family('create', { visitId, summary: approved.summary }, 400)
       for (const summary of ['', '  ', true, 'a'.repeat(701)]) {
         await a.family('create', { ...approved, summary }, 400)
@@ -593,7 +609,7 @@ test('portal da família com dois consultórios e acesso sem login', async (t) =
       assert.deepEqual(page.task, { ...activity, summary: approved.summary })
       assert.doesNotMatch(
         JSON.stringify(page),
-        /Modelo privado|Rascunho|Nota exclusiva|Histórico privado|PEI|carePlans/,
+        /Modelo privado|Rascunho|Nota exclusiva|Histórico privado|PEI|carePlans|Anotação importada privada|importedHistory/,
       )
       a.data.activityTemplates[0].title = 'Outro modelo'
       activity.title = 'Nova versão'

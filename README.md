@@ -1,16 +1,24 @@
-# Fono infantil • Piloto local 0.9
+# Fono infantil • Piloto local 1.0
 
-O sistema reúne agenda, ficha, plano individual, sessão, relatórios de evolução, atividades para casa e financeiro para fonoaudiólogos infantis autônomos. O painel segue o [Fern Vitals](https://templates.dellanio.com/?t=fern-vitals) e mantém o modelo A, com as metas na mesma lista. O nome é provisório. Use somente casos fictícios.
+O sistema reúne agenda, ficha, prontuário, plano individual, sessão, relatórios de evolução, atividades para casa e financeiro para fonoaudiólogos infantis autônomos. O painel segue o [Fern Vitals](https://templates.dellanio.com/?t=fern-vitals) e mantém o modelo A, com as metas na mesma lista. O nome é provisório. Use somente casos fictícios.
 
 ## Experimentar sem instalação
 
-No repositório, use `npm ci` e `npm run build` para gerar a prévia na pasta `dist/`. No pacote pronto, abra `Fono_Infantil_0.9.html` diretamente no navegador. Se o visualizador de arquivos bloquear a interação, baixe o HTML e use um navegador atualizado. Esta prévia funciona sem instalar nada. Não pede conta. As alterações ficam nesse navegador se ele permitir o armazenamento local. Uma cópia nova do HTML não leva as alterações com ela.
+No repositório, use `npm ci` e `npm run build` para gerar a prévia na pasta `dist/`. No pacote pronto, abra `Fono_Infantil_1.0.html` diretamente no navegador. Se o visualizador de arquivos bloquear a interação, baixe o HTML e use um navegador atualizado. Esta prévia funciona sem instalar nada. Não pede conta. As alterações ficam nesse navegador se ele permitir o armazenamento local. Uma cópia nova do HTML não leva as alterações com ela.
 
 ### Escolher o tema
 
 Clique no ícone de paleta ao lado do avatar ou abra **Meu consultório → Aparência**. Escolha **Jardim de menta**, **Céu de lavanda** ou **Sol de pêssego**. A preferência fica no navegador. As cores dos documentos emitidos permanecem as mesmas.
 
-### Novidades da versão 0.9
+### Importação e prontuário na versão 1.0
+
+1. Abra **Crianças → Importar fichas → Testar com exemplo**. Confira as duas fichas e as três anotações. Abra cada nome para revisar os dados, marque a conferência e escolha **Confirmar importação**. O cadastro começa com consentimento pendente.
+2. Abra o prontuário de **Bruna Lima** no resultado. Veja as duas anotações, busque “figuras” e experimente o filtro **Histórico importado**. Use **Importar histórico** para acrescentar registros à ficha. Nome e nascimento devem coincidir em todas as linhas. Se alguma linha tiver erro, nenhuma será salva.
+3. Em **Crianças → Lia Martins → Prontuário**, consulte sessões, agenda, planos e histórico. Selecione **Prontuário em PDF**, verifique a identidade e confirme em **Baixar prontuário**. A cópia interna de uma criança inclui anotações privadas, rascunhos e correções, mesmo quando há um filtro na tela. Os anexos são identificados em texto e o financeiro fica de fora. Para entregar um resumo à família, escola ou médico, use **Relatórios**.
+
+Cada tela de importação permite baixar modelos em XLSX ou CSV e colar dados com cabeçalho. Aceita até 1 MiB e 1.000 linhas de dados. O histórico importado é permanente e não altera as contagens de tentativas, presenças ou cobranças. Use apenas dados fictícios. Consulte o [guia das colunas e das verificações](docs/superpowers/plans/2026-12-28-importacao-prontuario.md).
+
+### Plano individual na versão 0.9
 
 1. Em **Hoje → Revisões de planos → Lia Martins**, acompanhe as tentativas por meta nas oito sessões finalizadas da prévia HTML. Compare os acertos sem apoio da primeira e da última sessão. O painel avisa sobre revisões com sete dias de antecedência e mantém as atrasadas em destaque.
 2. Escolha **Revisar plano**, escreva o balanço, ajuste as estratégias e defina a próxima data. Marque a conferência e registre a nova versão. Abra o **Histórico** para consultar uma versão anterior e use **Baixar PDF** para guardar a via selecionada.
@@ -62,7 +70,7 @@ O relatório para a escola omite o nascimento. Todos os modelos trazem o nome da
 ### Relatórios, cobranças e recibos
 
 1. Antes de concluir a sessão de hoje, abra **Relatórios** e mantenha Lia Martins, **Família** e o período de 90 dias. Confira as oito sessões e as 153 tentativas. Em **Nomear objetos**, 31 acertos sem apoio em 69 tentativas resultam em 45%. A primeira sessão teve 22% e a última, 63%. As faltas aparecem separadamente.
-2. Edite a conclusão, marque a revisão e selecione **Emitir versão 1**. Use **Baixar PDF** para obter a via emitida. **Revisar** prepara outra versão. A sequência vale para a mesma criança, período e destinatário. Use `npm run exemplos` para gerar as três amostras de relatório, um plano individual e um recibo em `dist/exemplos/`.
+2. Edite a conclusão, marque a revisão e selecione **Emitir versão 1**. Use **Baixar PDF** para obter a via emitida. **Revisar** prepara outra versão. A sequência vale para a mesma criança, período e destinatário. Use `npm run exemplos` para gerar as três amostras de relatório, um plano individual, um recibo, um prontuário e os modelos de importação em `dist/exemplos/`.
 3. Em **Financeiro**, observe o pacote de dez sessões. Oito já foram utilizadas. Dos R$ 1.200,00 contratados, R$ 600,00 foram recebidos. **Recibo 0001 · PDF** baixa a via desse pagamento parcial. Para simular a quitação, escolha **Registrar pagamento**, mantenha R$ 600,00 e clique em **Registrar e emitir recibo**. O valor a receber cai para zero e o recibo 0002 fica disponível.
 4. Em **Nova cobrança**, escolha avulso, pacote ou mensalidade. A data de cada sessão deve estar dentro do período contratado. A mensalidade tem quantidade definida e exige data final. O número da cobrança diferencia pacotes parecidos. Confira os valores e vínculos antes de confirmar, pois o piloto ainda não faz estorno.
 5. Em **Meu consultório** (avatar no topo ou **Perfil** no computador), escolha **Exportar dados e PDFs**. O ZIP inclui `consultorio.json` com os dados da conta e os PDFs das versões de planos, relatórios e recibos. Na versão com servidor, quando há compartilhamentos, o ZIP traz também `familia.json` com o histórico e os retornos, sem as chaves dos links. Guarde a cópia em local privado. As credenciais de acesso ficam fora da exportação. A cópia serve para consulta e ainda não pode ser reimportada.
@@ -75,7 +83,7 @@ O relatório para a escola omite o nascimento. Todos os modelos trazem o nome da
 4. Em **Atividade para casa**, escolha o responsável, revise e gere o acesso de teste e use **Ver como família**. A confirmação **Fizemos** e o comentário aparecem na ficha. Nenhuma mensagem é enviada, e o acesso não abre em outro dispositivo.
 5. No exemplo de Bento Costa, entre na ficha e observe que **Iniciar sessão** está indisponível. Preencha **Registrar consentimento** com dados de teste e salve. Agora é possível iniciar o atendimento.
 6. Em **Agenda**, escolha **Presença** para Caio Ramos. Selecione **Falta justificada** e salve. Use **Agendar reposição** e escolha um horário posterior livre. O horário original só passa a **Reposta** quando a reposição recebe presença manual ou sua evolução é finalizada. A presença manual deixa a evolução pendente.
-7. Para repetir o roteiro na prévia, use **Meu consultório → Restaurar exemplo**. A confirmação substitui as alterações locais da prévia 0.9.
+7. Para repetir o roteiro na prévia, use **Meu consultório → Restaurar exemplo**. A confirmação substitui as alterações locais da prévia 1.0.
 
 ## Testar o consultório com login
 
@@ -108,12 +116,13 @@ Consulte o [guia de backup e restauração](docs/backup-local.md). O backup de t
 
 ## Limites do piloto
 
-O servidor fica no computador local e usa PostgreSQL incorporado por PGlite. O banco é separado por conta, com uma linha de dados por consultório. Há um limite de 4 MiB por pedido de salvamento, incluindo a ficha, o histórico, os anexos, os modelos e o logotipo. Se o navegador não puder salvar, aparecerá **Só nesta aba**. Exporte os dados antes de fechar. O servidor local não fornece hospedagem, verificação de e-mail, recuperação de senha nem backup gerenciado. O navegador pode excluir os dados da prévia. A prévia 0.9 usa armazenamento próprio e não importa as alterações de prévias anteriores. Faça uma cópia com o servidor parado antes de abrir um banco anterior na nova versão. Evoluções finalizadas sem cobrança aparecem como pendências para vinculação manual.
+O servidor fica no computador local e usa PostgreSQL incorporado por PGlite. O banco é separado por conta, com uma linha de dados por consultório. Há um limite de 4 MiB por pedido de salvamento, incluindo a ficha, o histórico, os anexos, os modelos e o logotipo. Se o navegador não puder salvar, aparecerá **Só nesta aba**. Exporte os dados antes de fechar. O servidor local não fornece hospedagem, verificação de e-mail, recuperação de senha nem backup gerenciado. O navegador pode excluir os dados da prévia. A prévia 1.0 usa armazenamento próprio e não importa as alterações de prévias anteriores. Faça uma cópia com o servidor parado antes de abrir um banco anterior na nova versão. Evoluções finalizadas sem cobrança aparecem como pendências para vinculação manual.
 
 Não use dados de pacientes. O consentimento é simulado. O portal do servidor aceita acessos locais. A prévia HTML simula o portal no próprio navegador. Não há endereço público. O lembrete da agenda pode abrir o WhatsApp sob comando da profissional. Ele não inclui o link local da atividade. Os documentos são demonstrativos, sem valor clínico ou fiscal. Não há pagamento real, assinatura eletrônica, emissão fiscal ou envio automático. Os PDFs usam fontes locais com caracteres latinos. Caracteres ausentes, como alguns emojis, aparecem como ponto de interrogação.
 
 ## Referências
 
+- [Importação de fichas e prontuário individual](docs/superpowers/plans/2026-12-28-importacao-prontuario.md)
 - [Plano individual e revisões](docs/superpowers/plans/2026-12-28-plano-individual.md)
 - [Temas, contraste e navegação](docs/temas.md)
 - [Evolução, atividades, resumo e lembretes](docs/superpowers/plans/2026-12-28-evolucao-atividades.md)

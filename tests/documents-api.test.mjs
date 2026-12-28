@@ -90,7 +90,7 @@ async function account(url, tag) {
   const download = (kind, id, withLogin) =>
     file('documents/' + kind + '/' + id, { withLogin })
   const archive = (options) => file('export', options)
-  return { initial, read, put, save, download, archive }
+  return { initial, read, put, save, download, archive, file }
 }
 
 function assertPdf(file) {
@@ -141,6 +141,24 @@ test('documentos e pacotes por conta na API local', async (t) => {
   const { initial } = a
   const visit = initial.data.visits[0]
   const plan = initial.data.billing.plans[0]
+  await t.test(
+    'o prontuário completo exige conta e revisão atual da titular',
+    async () => {
+      const path = 'documents/record/' + visit.childId
+      const options = { revision: initial.revision }
+      assert.equal((await a.file(path, { withLogin: false })).status, 401)
+      assert.equal((await a.file(path)).status, 409)
+      assert.equal(
+        (await a.file(path, { revision: initial.revision + 1 })).status,
+        409,
+      )
+      assert.equal(
+        (await b.file(path, { revision: b.initial.revision })).status,
+        404,
+      )
+      assertPdf(await a.file(path, options))
+    },
+  )
   const close = {
     revision: initial.revision,
     opId: 'fechar',

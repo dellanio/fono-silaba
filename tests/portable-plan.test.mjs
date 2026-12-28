@@ -31,6 +31,7 @@ test('a prévia prepara o PDF da versão solicitada para download com as fontes 
     click() {
       clicked = true
       blob = resolveObjectURL(this.href)
+      URL.revokeObjectURL(this.href)
     },
     remove() {},
   }
@@ -63,4 +64,17 @@ test('a prévia prepara o PDF da versão solicitada para download com as fontes 
   const pdf = await PDFDocument.load(await blob.arrayBuffer())
   assert.equal(pdf.getPageCount(), 1)
   assert.equal(pdf.getCreator(), 'Fono infantil 0.9')
+  const request = { kind: 'record', id: plan.childId }
+  clicked = false
+  await downloadFile(data, null, request)
+  assert.equal(clicked, true)
+  assert.match(anchor.download, /^Prontuario_.*\.pdf$/)
+  assert.doesNotMatch(anchor.download, /Lia|Martins/)
+  assert.equal(blob.type, 'application/pdf')
+  const record = await PDFDocument.load(await blob.arrayBuffer())
+  assert.ok(record.getPageCount() > 1)
+  assert.equal(record.getCreator(), 'Fono infantil 1.0')
+  await assert.rejects(
+    downloadFile(data, null, { kind: 'record', id: 'inexistente' }),
+  )
 })

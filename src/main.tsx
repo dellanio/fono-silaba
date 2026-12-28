@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client'
-import { useEffect, useState, useRef } from 'react'
+import { lazy, Suspense, useEffect, useState, useRef } from 'react'
 import {
   CalendarDays,
   ChartNoAxesCombined,
@@ -40,9 +40,10 @@ import { Brand, SignIn, Settings } from './Account'
 import Children from './Children'
 import Agenda from './Agenda'
 import Today from './Today'
+import RecordPage from './RecordPage'
 import CarePlanView from './CarePlanView'
-import type { OfficeDocument } from './filenames'
-import { pilotWithPlan } from './fixtures'
+import type { DocumentRequest } from './filenames'
+import { pilotWithRecords } from './fixtures'
 import Finance from './Finance'
 import Reports from './Reports'
 import { downloadFile } from './download'
@@ -53,6 +54,9 @@ import { ThemePicker } from './Themes.tsx'
 import './office.css'
 import './care-plans.css'
 import './plan-evidence.css'
+import './records.css'
+
+const ImportPage = lazy(() => import('./ImportPage'))
 
 const demo =
   document.documentElement.dataset.preview === 'true' || import.meta.env.DEV
@@ -63,7 +67,7 @@ type Page =
       name: 'children'
       childId: string | null
       create: boolean
-      plan?: boolean
+      section?: 'plan' | 'record' | 'import'
     }
   | { name: 'profile' }
   | { name: 'reports' | 'finance'; childId: string | null }
@@ -177,7 +181,11 @@ function Office({
   const select = (id: string | null, create = false) =>
     go({ name: 'children', childId: id, create })
   const openPlan = (childId: string) =>
-    go({ name: 'children', childId, create: false, plan: true })
+    go({ name: 'children', childId, create: false, section: 'plan' })
+  const openRecord = (childId: string) =>
+    go({ name: 'children', childId, create: false, section: 'record' })
+  const openImport = (childId: string | null = null) =>
+    go({ name: 'children', childId, create: false, section: 'import' })
   const home = () => go({ name: 'today' })
   const schedule = (date: string, bookFor: string | null = null) =>
     go({ name: 'agenda', date, bookFor })
@@ -191,7 +199,7 @@ function Office({
     busy || locked,
     lock,
   )
-  async function download(item?: OfficeDocument) {
+  async function download(item?: DocumentRequest) {
     if (busy || writer.pending) return
     setProducing(true)
     warn('')
@@ -348,7 +356,7 @@ function Office({
   ]
   const pending = status.pending > 0
   const restore = () => {
-    change(pilotWithPlan(), true)
+    change(pilotWithRecords(), true)
     home()
   }
   return (
@@ -471,7 +479,7 @@ function Office({
                 start={start}
                 resume={resume}
                 openFamily={(id) => resume(id, 'today')}
-                seed={() => change(pilotWithPlan(data.profile))}
+                seed={() => change(pilotWithRecords(data.profile))}
               />
             )}
             {page.name === 'agenda' && (
@@ -485,28 +493,66 @@ function Office({
                 select={select}
               />
             )}
-            {page.name === 'children' && page.plan && page.childId && (
-              <CarePlanView
-                key={page.childId}
-                data={data}
-                child={child(page.childId)}
-                busy={busy}
-                back={() => select(page.childId)}
-                download={download}
-                save={(plan) =>
-                  change({
-                    ...data,
-                    carePlans: [...(data.carePlans ?? []), plan],
-                  })
-                }
-              />
+            {page.name === 'children' &&
+              page.section === 'plan' &&
+              page.childId && (
+                <CarePlanView
+                  key={page.childId}
+                  data={data}
+                  child={child(page.childId)}
+                  busy={busy}
+                  back={() => select(page.childId)}
+                  download={download}
+                  save={(plan) =>
+                    change({
+                      ...data,
+                      carePlans: [...(data.carePlans ?? []), plan],
+                    })
+                  }
+                />
+              )}
+            {page.name === 'children' &&
+              page.section === 'record' &&
+              page.childId && (
+                <RecordPage
+                  key={page.childId}
+                  data={data}
+                  child={child(page.childId)}
+                  links={sharing?.links}
+                  back={() => select(page.childId)}
+                  busy={busy}
+                  openImport={() => openImport(page.childId)}
+                  download={() =>
+                    void download({ kind: 'record', id: page.childId! })
+                  }
+                />
+              )}
+            {page.name === 'children' && page.section === 'import' && (
+              <Suspense
+                fallback={<p role="status">Preparando a importação…</p>}
+              >
+                <ImportPage
+                  key={page.childId}
+                  data={data}
+                  target={page.childId ? child(page.childId) : undefined}
+                  busy={busy}
+                  failed={!!status.error}
+                  save={change}
+                  openRecord={openRecord}
+                  back={() =>
+                    page.childId ? openRecord(page.childId) : select(null)
+                  }
+                />
+              </Suspense>
             )}
-            {page.name === 'children' && !page.plan && (
+            {page.name === 'children' && !page.section && (
               <Children
                 key={(page.childId || '') + page.create}
                 data={data}
                 childId={page.childId}
                 create={page.create}
+                openRecord={openRecord}
+                openImport={() => openImport()}
                 openPlan={openPlan}
                 select={select}
                 openFamily={(id) => resume(id, 'child')}
