@@ -128,7 +128,7 @@ Não use dados de pacientes. O consentimento é simulado. O portal do servidor a
 - [Evolução, atividades, resumo e lembretes](docs/superpowers/plans/2026-12-28-evolucao-atividades.md)
 - [Cadastro e relatórios](docs/superpowers/plans/2026-12-27-cadastro-relatorios.md)
 - [Backup e restauração local](docs/backup-local.md)
-- [Licença Apache 2.0](LICENSE)
+- [Licença proprietária](LICENSE)
 - [Licença das fontes Manrope](src/fonts/OFL.txt)
 
 O HTML inclui avisos de licença das bibliotecas de interface, geração de PDFs, compactação e tipografia. A família tipográfica Manrope usa SIL OFL 1.1. As dependências do servidor são instaladas pelo npm com as versões do arquivo de travamento.
