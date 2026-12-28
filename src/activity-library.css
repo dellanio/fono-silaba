@@ -19,7 +19,8 @@
 .activity-library::backdrop {
   background: var(--veil);
 }
-.activity-library :is(header, button),
+.activity-library > header,
+.activity-library :where(header, .activity-toolbar, .activity-actions) > button,
 .activity-toolbar,
 .activity-actions,
 .activity-frequency {
@@ -37,7 +38,9 @@
   letter-spacing: -0.03em;
   outline: none;
 }
-.activity-library button {
+.activity-library
+  :where(header, .activity-toolbar, .activity-actions)
+  > button {
   justify-content: center;
   min-height: 44px;
   min-width: 44px;
@@ -49,7 +52,9 @@
 .activity-library header button {
   padding: 0;
 }
-.activity-library button:hover:not(:disabled) {
+.activity-library
+  :where(header, .activity-toolbar, .activity-actions)
+  > button:hover:not(:disabled) {
   background-color: var(--surface-soft);
 }
 .activity-library .activity-primary {
@@ -94,7 +99,7 @@
   color: var(--ink-muted);
 }
 .activity-library form,
-.activity-library label {
+.activity-library :where(form, .activity-toolbar) > label {
   display: grid;
   min-width: 0;
   grid-template-columns: minmax(0, 1fr);
@@ -105,7 +110,10 @@
   gap: 16px;
   font-weight: 500;
 }
-.activity-library :is(input:not([type='checkbox']), textarea) {
+.activity-library
+  :where(form, .activity-toolbar)
+  > label
+  > :is(input:not([type='checkbox']), textarea) {
   width: 100%;
   min-width: 0;
   min-height: 46px;
@@ -135,13 +143,13 @@
   height: 22px;
   accent-color: var(--sage-dark);
 }
-.activity-library [role='status']:not(:empty) {
+.activity-library > [role='status']:not(:empty) {
   background: var(--surface-soft);
   padding: 12px;
   border-radius: 12px;
   margin-top: 16px;
 }
-.activity-library h3 {
+.activity-library > section > h3 {
   color: var(--ink-muted);
   font-size: 14px;
   margin-top: 22px;

@@ -110,7 +110,7 @@ export async function startLocal({
       res.setHeader('X-Frame-Options', 'DENY')
       res.setHeader(
         'Content-Security-Policy',
-        "default-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'; object-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:",
+        "default-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'; object-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:",
       )
       try {
         checkRequest(req, req.socket.localPort)

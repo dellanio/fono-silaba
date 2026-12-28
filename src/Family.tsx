@@ -11,15 +11,8 @@ import {
   RefreshCw,
   CheckCircle2,
 } from 'lucide-react'
+import { forFamily, type Activity, type Feedback } from './domain'
 import {
-  forFamily,
-  archiveFeedback,
-  type Activity,
-  type Feedback,
-} from './domain'
-import {
-  linkHistory,
-  liveLink,
   publicActivity,
   sharedTask,
   summaryLimit,
@@ -30,6 +23,18 @@ import {
 import { ActivityPage, Steps, deadline } from './Portal'
 import type { Sharing } from './useSharing'
 import './family.css'
+import { MediaEditor } from './ActivityMedia.tsx'
+import { AccessPicker, AccessHistory, PickGuardians } from './FamilyRecipients'
+import type { Guardian } from './clinic'
+import {
+  activeAccesses,
+  archiveEntry,
+  issueSimulation,
+  simulatedLinks,
+  updateSimulation,
+  type Recipient,
+  type PastAccess,
+} from './recipients'
 import ActivityLibrary from './ActivityLibrary.tsx'
 import { hasActivityText, type ActivityTemplate } from './activityLibrary.ts'
 
@@ -41,6 +46,8 @@ export type FamilyState = {
   response: string | null
   shared: SharedTask | null
   previous: Feedback[]
+  recipients?: Recipient[]
+  archive?: PastAccess[]
 }
 
 const message =
@@ -52,11 +59,14 @@ type Props = {
   data: FamilyState
   visitId: string
   choices: Activity[]
+  guardians?: Guardian[]
+  primaryId?: string
   suggestedSummary?: string
   templates?: ActivityTemplate[]
   onSaveTemplates?: (templates: ActivityTemplate[]) => void
   sharing?: Sharing
   saving?: boolean
+  saveText?: string
   onChange: (d: FamilyState) => void
   onExit: () => void
   backText?: string
@@ -69,15 +79,22 @@ export default function Family({
   data,
   visitId,
   choices,
+  guardians = [],
+  primaryId,
   suggestedSummary,
   templates = [],
   onSaveTemplates,
   sharing,
   saving,
+  saveText,
   onChange,
   onExit,
   backText = 'Voltar à sessão',
 }: Props) {
+  const [picked, choose] = useState<string[]>([])
+  const [selected, select] = useState('')
+  const [mediaBusy, waitForMedia] = useState(false)
+  const [problem, setProblem] = useState('')
   const [preview, showPreview] = useState(false)
   const [copyStatus, copied] = useState('')
   const [reviewed, approve] = useState(false)
@@ -87,33 +104,26 @@ export default function Family({
   const [, tick] = useState(0)
   const messageText = useRef<HTMLParagraphElement>(null)
   const { activity } = data
-  const simulated: FamilyLink | undefined =
-    data.shared && data.expires
-      ? {
-          id: 'simulation',
-          visitId,
-          childName,
-          professional,
-          profession,
-          task: sharedTask(data.shared, data.shared.summary),
-          created: data.expires - data.days * 86400000,
-          expires: data.expires,
-          response: data.response,
-          respondedAt: null,
-          revoked: data.revoked,
-        }
-      : undefined
   const history = sharing
     ? sharing.links.filter((l) => l.visitId === visitId)
-    : simulated
-      ? [simulated]
-      : []
+    : simulatedLinks(data, visitId, childName, professional, profession)
   const latest = history[0]
-  const active = liveLink(history, visitId)
+  const live = activeAccesses(history, visitId)
+  const active: FamilyLink | undefined =
+    live.find((l) => l.id === selected) ?? live[0]
   const url = active && sharing?.getUrl(active.id)
-  const prior = [...linkHistory(history.slice(1), visitId), ...data.previous]
-  if (sharing && data.response !== null && data.shared)
-    prior.push({ title: data.shared.title, comment: data.response })
+  const past = [
+    ...history.filter((l) => !live.includes(l)).map(archiveEntry),
+    ...(data.archive ?? []),
+  ]
+  if (sharing && data.shared)
+    past.push(
+      ...simulatedLinks(data, visitId, childName, professional, profession).map(
+        archiveEntry,
+      ),
+    )
+  const contacts = guardians.filter((g) => picked.includes(g.id))
+  const noContacts = !contacts.length
   const disabled = !!(saving || sharing?.busy || (sharing && !sharing.ready))
   const text = url ? message + '\n\n' + url : message
   useEffect(() => {
@@ -134,15 +144,27 @@ export default function Family({
     copied('')
     approve(false)
     if (!active) showPreview(false)
-    else include(false)
+    else {
+      include(false)
+      choose([])
+    }
   }, [preview, active?.id])
 
   function change(next: FamilyState) {
     approve(false)
     warn(false)
-    onChange(next)
+    setProblem('')
+    try {
+      onChange(next)
+    } catch (error) {
+      setProblem(
+        error instanceof Error
+          ? error.message
+          : 'Não foi possível atualizar a atividade.',
+      )
+    }
   }
-  function edit(field: keyof Activity, value: string) {
+  function edit(field: 'title' | 'instructions' | 'frequency', value: string) {
     change({ ...data, activity: { ...activity, [field]: value } })
   }
   async function copyMessage() {
@@ -167,25 +189,27 @@ export default function Family({
     }
   }
   async function issue() {
-    if (!reviewed || disabled) return
+    if (!reviewed || disabled || mediaBusy || noContacts) return
     if (includeSummary && !validSummary(summary)) return
     const shared = sharedTask(activity, includeSummary ? summary : undefined)
-    if (!Object.values(shared).every((v) => v.trim())) {
+    if (
+      ![shared.title, shared.frequency, shared.instructions].every((v) =>
+        v.trim(),
+      )
+    ) {
       warn(true)
       return
     }
+    select('')
     if (sharing) {
-      await sharing.create(visitId, shared.summary)
+      await sharing.create(
+        visitId,
+        shared.summary,
+        contacts.map((g) => g.id),
+      )
       return
     }
-    onChange({
-      ...data,
-      shared,
-      revoked: false,
-      response: null,
-      previous: archiveFeedback(data.previous, data.shared, data.response),
-      expires: Date.now() + data.days * 86400000,
-    })
+    change(issueSimulation(data, shared, contacts))
   }
   if (preview && active && !sharing) {
     return (
@@ -197,7 +221,12 @@ export default function Family({
             showPreview(false)
             return
           }
-          onChange({ ...data, response: comment })
+          const next = updateSimulation(data, active.id, {
+            kind: 'reply',
+            comment,
+          })
+          if (next === data) return showPreview(false)
+          onChange(next)
         }}
       />
     )
@@ -216,7 +245,7 @@ export default function Family({
         </button>
         <span className="family-micro">
           {sharing ? 'Servidor local' : 'Simulação local'} ·{' '}
-          {saving ? 'Salvando…' : 'Demonstração'}
+          {saveText ?? (saving ? 'Salvando…' : 'Demonstração')}
         </span>
       </header>
       <div className="family-layout">
@@ -244,6 +273,12 @@ export default function Family({
           )}
           {active ? (
             <div className="family-access">
+              <AccessPicker
+                links={live}
+                active={active}
+                select={select}
+                disabled={disabled}
+              />
               <div className="family-line family-validity">
                 <span>
                   <Timer size={18} />
@@ -254,8 +289,20 @@ export default function Family({
                   className="family-button family-revoke"
                   disabled={disabled}
                   onClick={() => {
+                    if (
+                      live.length > 1 &&
+                      !confirm(
+                        'Revogar somente o link de ' +
+                          active.guardianName +
+                          '?',
+                      )
+                    )
+                      return
                     if (sharing) void sharing.revoke(active.id)
-                    else onChange({ ...data, revoked: true })
+                    else
+                      change(
+                        updateSimulation(data, active.id, { kind: 'revoke' }),
+                      )
                   }}
                 >
                   <Link2Off size={17} />
@@ -270,8 +317,8 @@ export default function Family({
                   </p>
                   <p className="family-note">
                     {sharing
-                      ? 'O link abre somente neste computador. Quem tiver o endereço poderá responder. Não encaminhe o link local pelo WhatsApp.'
-                      : 'A simulação copia apenas a mensagem. Para testar um link sem login, execute a versão com servidor.'}
+                      ? 'Este link só abre neste computador. Abrir como família também registra a abertura do link individual. Não encaminhe o link pelo WhatsApp.'
+                      : 'Ver como família simula a abertura do link selecionado. A cópia inclui só a mensagem de teste.'}
                   </p>
                   <div className="family-actions">
                     {sharing ? (
@@ -291,7 +338,14 @@ export default function Family({
                       <button
                         className="family-button family-primary"
                         type="button"
-                        onClick={() => showPreview(true)}
+                        disabled={disabled}
+                        onClick={() => {
+                          const next = updateSimulation(data, active.id, {
+                            kind: 'open',
+                          })
+                          if (next !== data) change(next)
+                          showPreview(true)
+                        }}
                       >
                         <Smartphone size={18} />
                         Ver como família
@@ -316,8 +370,8 @@ export default function Family({
               ) : (
                 <p className="family-message">
                   O acesso continua ativo. O endereço só fica disponível na aba
-                  que o gerou. Para obter outro, revogue este link e gere um
-                  novo.
+                  que o gerou. Para preparar novos links, encerre os acessos
+                  ativos desta atividade.
                 </p>
               )}
             </div>
@@ -342,7 +396,7 @@ export default function Family({
                     change({ ...data, activity: forFamily(task) })
                   }
                   current={activity}
-                  disabled={disabled}
+                  disabled={disabled || mediaBusy}
                 />
               )}
               {choices.length > 0 && (
@@ -350,13 +404,13 @@ export default function Family({
                   Reutilizar atividade de {childName}
                   <select
                     value=""
-                    disabled={sharing?.busy}
+                    disabled={sharing?.busy || mediaBusy}
                     onChange={(e) => {
                       if (!e.target.value) return
                       if (hasActivityText(activity)) {
                         if (
                           !confirm(
-                            'Substituir o texto atual pela atividade selecionada?',
+                            'Substituir a atividade atual, inclusive os anexos?',
                           )
                         )
                           return
@@ -429,6 +483,22 @@ export default function Family({
                   </select>
                 </label>
               </div>
+              <MediaEditor
+                value={activity.media}
+                disabled={!!sharing?.busy}
+                onBusy={waitForMedia}
+                onChange={(media) => {
+                  const next = { ...activity }
+                  if (media) next.media = media
+                  else delete next.media
+                  change({ ...data, activity: next })
+                }}
+              />
+              {problem && (
+                <p className="family-alert" role="alert">
+                  {problem}
+                </p>
+              )}
               {suggestedSummary === undefined ? (
                 <p className="family-note family-summary-hint">
                   Depois de finalizar a evolução, você poderá incluir um resumo
@@ -482,6 +552,16 @@ export default function Family({
                   )}
                 </div>
               )}
+              <PickGuardians
+                guardians={guardians}
+                primaryId={primaryId}
+                selected={picked}
+                disabled={!!sharing?.busy}
+                choose={(ids) => {
+                  choose(ids)
+                  approve(false)
+                }}
+              />
               {invalid && (
                 <p role="alert" className="family-alert">
                   Preencha todos os campos da atividade.
@@ -490,11 +570,12 @@ export default function Family({
               <label className="family-review">
                 <input
                   type="checkbox"
+                  disabled={noContacts || mediaBusy || !!sharing?.busy}
                   checked={reviewed}
                   onChange={(e) => approve(e.target.checked)}
                 />
-                {includeSummary
-                  ? 'Revisei o resumo e as instruções que a família verá.'
+                {guardians.length
+                  ? 'Revisei os destinatários e todo o conteúdo que a família verá.'
                   : 'Revisei as instruções que a família verá.'}
               </label>
               <div className="family-actions">
@@ -504,17 +585,23 @@ export default function Family({
                   disabled={
                     disabled ||
                     !reviewed ||
+                    noContacts ||
+                    mediaBusy ||
                     (includeSummary && !validSummary(summary))
                   }
                 >
                   <Link2 size={18} />
                   {sharing?.busy
                     ? 'Aguarde…'
-                    : sharing
-                      ? 'Gerar link local'
-                      : latest
-                        ? 'Gerar novo link de teste'
-                        : 'Gerar link de teste'}
+                    : contacts.length > 1
+                      ? 'Gerar ' +
+                        contacts.length +
+                        (sharing ? ' links locais' : ' links de teste')
+                      : sharing
+                        ? 'Gerar link local'
+                        : latest
+                          ? 'Gerar novo link de teste'
+                          : 'Gerar link de teste'}
                 </button>
                 <span className="family-note">
                   {sharing
@@ -524,12 +611,14 @@ export default function Family({
               </div>
             </form>
           )}
-          {latest && (
+          {active && (
             <div className="family-feedback">
               <div className="family-line">
                 <h2>
                   <MessageCircle size={19} />
-                  Retorno da família
+                  {active.guardianName
+                    ? 'Retorno de ' + active.guardianName
+                    : 'Retorno da família'}
                 </h2>
                 {sharing && (
                   <button
@@ -543,32 +632,29 @@ export default function Family({
                   </button>
                 )}
               </div>
-              {latest.response !== null ? (
+              {active.response !== null ? (
                 <>
                   <p role="status">
                     <CheckCircle2 size={20} />
                     Atividade realizada
-                    {latest.respondedAt
-                      ? ' · ' + deadline.format(latest.respondedAt)
+                    {active.respondedAt
+                      ? ' · ' + deadline.format(active.respondedAt)
                       : ''}
                   </p>
                   <p className="family-reply">
-                    {latest.response || 'Sem comentário'}
+                    {active.response || 'Sem comentário'}
                   </p>
                 </>
               ) : (
-                <p className="family-note">
-                  {active
-                    ? 'Aguardando confirmação.'
-                    : 'Sem retorno neste acesso.'}
-                </p>
+                <p className="family-note">Aguardando confirmação.</p>
               )}
             </div>
           )}
-          {!!prior.length && (
+          <AccessHistory items={past} />
+          {!!data.previous.length && (
             <details className="family-feedback">
-              <summary>Retornos anteriores ({prior.length})</summary>
-              {prior.map((v, i) => (
+              <summary>Retornos anteriores ({data.previous.length})</summary>
+              {data.previous.map((v, i) => (
                 <p key={i}>
                   {v.title} · Fizemos · {v.comment || 'Sem comentário'}
                 </p>

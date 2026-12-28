@@ -11,6 +11,8 @@ import {
 } from './activityLibrary.ts'
 import { uid } from './clinic.ts'
 import { forFamily, type Activity } from './domain.ts'
+import { MediaEditor, MediaPreview } from './ActivityMedia.tsx'
+import { colorGuide } from './colorGuide'
 import './activity-library.css'
 
 type Props = {
@@ -59,10 +61,17 @@ export function LibraryDialog({
   const [query, setQuery] = useState('')
   const [draft, setDraft] = useState<ActivityTemplate | null>(null)
   const [reviewed, setReviewed] = useState(false)
+  const [mediaBusy, setMediaBusy] = useState(false)
   const [dirty, setDirty] = useState(false)
   const [message, setMessage] = useState('')
   const mine = searchTemplates(templates, query)
-  const samples = searchTemplates(examples, query)
+  const [illustrated] = useState(() => {
+    const media = colorGuide()
+    return examples.map((e) =>
+      e.id === 'exemplo-cores' && media ? { ...e, media } : e,
+    )
+  })
+  const samples = searchTemplates(illustrated, query)
   const editing = templates.some((item) => item.id === draft?.id)
 
   useEffect(() => {
@@ -76,17 +85,19 @@ export function LibraryDialog({
   function reset(next: ActivityTemplate | null, notice = '') {
     setDraft(next)
     setDirty(false)
+    setMediaBusy(false)
     setReviewed(false)
     setMessage(notice)
   }
 
   function canDiscard() {
-    return !dirty || confirm('Descartar as alterações deste modelo?')
+    return (
+      (!dirty && !mediaBusy) || confirm('Descartar as alterações deste modelo?')
+    )
   }
 
-  function edit(field: keyof Activity, value: string) {
-    if (!draft) return
-    setDraft({ ...draft, [field]: value })
+  function edit<K extends keyof Activity>(field: K, value: Activity[K]) {
+    setDraft((current) => current && { ...current, [field]: value })
     setReviewed(false)
     setDirty(true)
     setMessage('')
@@ -95,9 +106,7 @@ export function LibraryDialog({
   function apply(item: ActivityTemplate) {
     if (
       hasActivityText(current) &&
-      !confirm(
-        'Substituir o título, as instruções e a frequência da atividade atual?',
-      )
+      !confirm('Substituir a atividade atual, inclusive os anexos?')
     )
       return
     onApply(forFamily(item))
@@ -131,6 +140,7 @@ export function LibraryDialog({
               <Clock size={16} aria-hidden="true" />
               {item.frequency}
             </p>
+            <MediaPreview value={item.media} />
             <div className="activity-actions">
               {own && (
                 <>
@@ -203,7 +213,7 @@ export function LibraryDialog({
             // O formulário de envio à família é ancestral na árvore React.
             e.stopPropagation()
             e.preventDefault()
-            if (disabled || !reviewed) return
+            if (disabled || mediaBusy || !reviewed) return
             try {
               onSave(saveTemplate(templates, draft, reviewed))
               setQuery('')
@@ -247,15 +257,22 @@ export function LibraryDialog({
               onChange={(e) => edit('frequency', e.target.value)}
             />
           </label>
+          <MediaEditor
+            value={draft.media}
+            onChange={(media) => edit('media', media)}
+            onBusy={setMediaBusy}
+            disabled={disabled}
+          />
           <label className="activity-review">
             <input
               type="checkbox"
               required
               checked={reviewed}
+              disabled={disabled || mediaBusy}
               onChange={(e) => setReviewed(e.target.checked)}
             />
-            Revisei o modelo e confirmo que ele não contém nomes nem dados
-            pessoais ou clínicos.
+            Revisei o modelo e os anexos. Confirmo que não contêm nomes, dados
+            clínicos, imagens ou vozes de crianças.
           </label>
           {message && <p role="alert">{message}</p>}
           <div className="activity-actions">
@@ -270,7 +287,7 @@ export function LibraryDialog({
             <button
               className="activity-primary"
               type="submit"
-              disabled={!reviewed || disabled}
+              disabled={!reviewed || mediaBusy || disabled}
             >
               Salvar modelo
             </button>

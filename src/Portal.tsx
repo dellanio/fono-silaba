@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import type { ActivityView, SharedTask } from './portal'
 import { api, RequestFailure } from './storage'
+import { MediaPreview } from './ActivityMedia.tsx'
 import './family.css'
 
 export const deadline = new Intl.DateTimeFormat('pt-BR', {
@@ -38,6 +39,7 @@ export function Steps({ task }: { task: SharedTask }) {
         <Clock3 size={17} aria-hidden />
         {task.frequency.trim() || 'Frequência sugerida'}
       </p>
+      <MediaPreview value={task.media} />
       <ol>
         {steps.map((step, i) => (
           <li key={i}>
@@ -266,7 +268,7 @@ export function ActivityPage({
       <p className="portal-notice">
         {back
           ? 'Prévia com dados fictícios. Nada é enviado.'
-          : 'Demonstração local. Quem tem o link pode abrir a atividade e alterar a confirmação. Evite encaminhá-lo.'}
+          : 'Demonstração local. A profissional pode acompanhar a abertura e o retorno deste link. Quem tem o endereço pode responder. Evite encaminhá-lo.'}
       </p>
     </Frame>
   )

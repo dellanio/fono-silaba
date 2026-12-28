@@ -2,14 +2,23 @@ import { useEffect, useRef, useState } from 'react'
 import type { FamilyLink } from './portal'
 import { api, RequestFailure } from './storage'
 
-type Result = { links: FamilyLink[]; token?: string; id?: string }
+type Result = {
+  links: FamilyLink[]
+  token?: string
+  id?: string
+  issued?: { id: string; token: string }[]
+}
 export type Sharing = {
   links: FamilyLink[]
   busy: boolean
   ready: boolean
   problem: string
   getUrl: (id: string) => string | undefined
-  create: (visitId: string, summary?: string) => Promise<void>
+  create: (
+    visitId: string,
+    summary?: string,
+    guardianIds?: string[],
+  ) => Promise<void>
   revoke: (id: string) => Promise<void>
   refresh: () => Promise<void>
 }
@@ -46,6 +55,8 @@ export function useSharing(
       })
       if (ticket !== order.current) return
       if (result.token && result.id) issued.current.set(result.id, result.token)
+      for (const entry of result.issued ?? [])
+        issued.current.set(entry.id, entry.token)
       for (const id of issued.current.keys()) {
         if (
           !result.links.some(
@@ -104,13 +115,12 @@ export function useSharing(
         ? new URL('/familia#' + token, location.origin).href
         : undefined
     },
-    create: (visitId, summary) =>
-      request(
-        'create',
-        summary === undefined
-          ? { visitId }
-          : { visitId, summary, summaryReviewed: true },
-      ),
+    create: (visitId, summary, guardianIds) =>
+      request('create', {
+        visitId,
+        guardianIds,
+        ...(summary === undefined ? {} : { summary, summaryReviewed: true }),
+      }),
     revoke: (id) => request('revoke', { id }),
     refresh: () => request('list'),
   }

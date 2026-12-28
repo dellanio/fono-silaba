@@ -10,23 +10,46 @@ const publicColumns =
 export async function listLinks(tx, owner) {
   const { rows } = await tx.query(
     `SELECT id, visit_id AS "visitId", ${publicColumns}, created_at AS created, revoked,
-       response, responded_at AS "respondedAt"
+       response, responded_at AS "respondedAt", guardian_id AS "guardianId",
+       guardian_name AS "guardianName", opened_at AS "openedAt"
      FROM family_links WHERE owner=$1 ORDER BY created_at DESC, seq DESC`,
     [owner],
   )
-  return rows.map((row) => ({
+  return rows.map(({ guardianId, guardianName, openedAt, ...row }) => ({
     ...row,
+    ...(guardianId === null
+      ? {}
+      : {
+          guardianId,
+          guardianName,
+          openedAt: openedAt === null ? null : Number(openedAt),
+        }),
     created: Number(row.created),
     expires: Number(row.expires),
     respondedAt: row.respondedAt === null ? null : Number(row.respondedAt),
   }))
 }
 
-async function createLink(
+// Sem seleção explícita, preservar o contrato da versão 0.7.
+function recipients(child, ids) {
+  if (ids === undefined) return [null]
+  const contacts = new Map(child.guardians.map((g) => [g.id, g]))
+  if (
+    !Array.isArray(ids) ||
+    !ids.length ||
+    ids.length > contacts.size ||
+    new Set(ids).size !== ids.length ||
+    !ids.every((id) => contacts.has(id))
+  )
+    throw new ApiError(400, 'Selecione os responsáveis cadastrados na ficha.')
+  return ids.map((id) => contacts.get(id))
+}
+
+async function createLinks(
   tx,
   owner,
   clinic,
-  { visitId, summary, summaryReviewed },
+  { visitId, summary, summaryReviewed, guardianIds },
   now,
 ) {
   const visit = clinic.visits.find((v) => v.id === visitId)
@@ -50,28 +73,45 @@ async function createLink(
   const task = sharedTask(activity, summary)
   if (
     ![1, 3, 7, 14].includes(days) ||
-    !Object.values(task).every((value) => value.trim())
+    ![task.title, task.instructions, task.frequency].every((value) =>
+      value.trim(),
+    )
   )
     throw new ApiError(
       400,
       'Preencha o título, as instruções e a frequência da atividade.',
     )
-  const token = randomBytes(32).toString('base64url'),
-    id = randomUUID()
+  const selected = recipients(child, guardianIds)
+  const issued = selected.map(() => ({
+    id: randomUUID(),
+    token: randomBytes(32).toString('base64url'),
+  }))
+  const records = selected.map((guardian, i) => ({
+    id: issued[i].id,
+    digest: digest(issued[i].token),
+    guardianId: guardian?.id,
+    guardianName: guardian?.name,
+  }))
+
+  // A transação já detém o bloqueio do consultório. Substituir o lote inteiro e
+  // enviar a atividade ao banco apenas uma vez, mesmo se houver anexos.
   await tx.query(
     'UPDATE family_links SET revoked=true WHERE owner=$1 AND visit_id=$2 AND NOT revoked',
     [owner, visit.id],
   )
   await tx.query(
     `INSERT INTO family_links
-      (id, owner, visit_id, child_id, digest, child_name, professional, profession, task, created_at, expires_at)
-    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10,$11)`,
+      (id, digest, guardian_id, guardian_name, owner, visit_id, child_id, child_name,
+        professional, profession, task, created_at, expires_at)
+    SELECT (r->>'id')::uuid, r->>'digest', r->>'guardianId', r->>'guardianName',
+      $2,$3,$4,$5,$6,$7,$8::jsonb,$9,$10
+    FROM jsonb_array_elements($1::jsonb) WITH ORDINALITY AS recipient(r, position_no)
+    ORDER BY position_no DESC`,
     [
-      id,
+      JSON.stringify(records),
       owner,
       visit.id,
       child.id,
-      digest(token),
       child.name.trim().split(/\s+/)[0],
       clinic.profile.name,
       clinic.profile.profession,
@@ -80,7 +120,7 @@ async function createLink(
       now + days * 86_400_000,
     ],
   )
-  return { token, id }
+  return guardianIds === undefined ? issued[0] : { issued }
 }
 
 export async function familyRequest(tx, owner, endpoint, body, clock) {
@@ -102,7 +142,7 @@ export async function familyRequest(tx, owner, endpoint, body, clock) {
     )
   let issued
   if (create) {
-    issued = await createLink(tx, owner, clinic.payload, body, clock())
+    issued = await createLinks(tx, owner, clinic.payload, body, clock())
   } else if (endpoint === 'family/revoke') {
     if (
       typeof body.id !== 'string' ||
@@ -155,6 +195,9 @@ export async function portalRequest(db, endpoint, body, clock) {
     const [row] = rows
     if (reply && !valid)
       throw new ApiError(400, 'Escreva um comentário com até 300 caracteres.')
+    // Consulta e confirmação registram a abertura somente se válidas.
+    // O gatilho ignora links antigos e aberturas posteriores à primeira.
+    await tx.query(`UPDATE family_links SET opened_at=$1 WHERE ${scope}`, [now])
     return {
       ...row,
       task: sharedTask(row.task, row.task.summary),

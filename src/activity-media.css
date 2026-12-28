@@ -1,0 +1,129 @@
+.media-preview,
+.media-editor,
+.media-review,
+.media-saved {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.media-preview {
+  margin-top: 16px;
+  font-size: 15px;
+}
+.media-preview p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-weight: 650;
+}
+.media-preview img,
+.media-editor img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  max-height: 300px;
+  border-radius: 12px;
+  margin: auto;
+  object-fit: contain;
+}
+.media-preview audio,
+.media-editor audio {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+.media-editor {
+  border: none;
+  padding: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.family-page .media-editor {
+  margin-top: 22px;
+}
+.media-editor legend {
+  font-weight: 650;
+  font-size: 16px;
+  margin-bottom: 6px;
+}
+.media-editor legend span,
+.media-editor small,
+.media-editor > p {
+  color: var(--ink-muted);
+  font-weight: 500;
+  font-size: 14px;
+}
+.media-editor [role='alert'] {
+  color: var(--danger-ink);
+  font-weight: 600;
+}
+.media-review,
+.media-saved {
+  padding: 14px;
+  border: 1px solid var(--hairline);
+  border-radius: 16px;
+  background: var(--app-bg);
+}
+.media-editor img {
+  max-height: 180px;
+}
+.media-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.media-editor .media-buttons button {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 650;
+  border-radius: 999px;
+  padding: 9px 14px;
+  background: var(--surface-soft);
+  color: var(--ink);
+}
+.media-editor .media-buttons button:hover:not(:disabled) {
+  background: var(--sage-panel-mid);
+}
+.media-editor .media-buttons .media-confirm {
+  background: var(--ink);
+  color: var(--surface);
+}
+.media-editor .media-buttons .media-confirm:hover:not(:disabled) {
+  background: var(--sage-dark);
+}
+.media-editor .media-buttons .media-remove {
+  color: var(--danger-ink);
+  background: var(--surface);
+}
+.media-editor .media-buttons .media-remove:hover:not(:disabled) {
+  background: var(--accent-warm-soft);
+}
+.media-editor .media-review label {
+  display: grid;
+  gap: 6px;
+  font-weight: 650;
+}
+.media-editor .media-review textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 9px 12px;
+  font-size: 16px;
+  font-weight: 500;
+  resize: vertical;
+  border: 1px solid var(--field-border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+@media (max-width: 440px) {
+  .media-editor .media-buttons button {
+    flex: 1 1 125px;
+    padding-inline: 8px;
+  }
+}

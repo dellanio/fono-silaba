@@ -1,20 +1,28 @@
-# Fono infantil • Piloto local 0.7
+# Fono infantil • Piloto local 0.8
 
 O sistema reúne agenda, ficha, sessão, relatórios de evolução, atividades para casa e financeiro para fonoaudiólogos infantis autônomos. O painel segue o [Fern Vitals](https://templates.dellanio.com/?t=fern-vitals) e mantém o modelo A, com as metas na mesma lista. O nome é provisório. Use somente casos fictícios.
 
 ## Experimentar sem instalação
 
-No repositório, use `npm ci` e `npm run build` para gerar a prévia na pasta `dist/`. No pacote pronto, abra `Fono_Infantil_0.7.html` diretamente no navegador. Se o visualizador de arquivos bloquear a interação, baixe o HTML e use um navegador atualizado. Esta prévia funciona sem instalar nada. Não pede conta. As alterações ficam nesse navegador se ele permitir o armazenamento local. Uma cópia nova do HTML não leva as alterações com ela.
+No repositório, use `npm ci` e `npm run build` para gerar a prévia na pasta `dist/`. No pacote pronto, abra `Fono_Infantil_0.8.html` diretamente no navegador. Se o visualizador de arquivos bloquear a interação, baixe o HTML e use um navegador atualizado. Esta prévia funciona sem instalar nada. Não pede conta. As alterações ficam nesse navegador se ele permitir o armazenamento local. Uma cópia nova do HTML não leva as alterações com ela.
 
 ### Escolher o tema
 
 Clique no ícone de paleta ao lado do avatar ou abra **Meu consultório → Aparência**. Escolha **Jardim de menta**, **Céu de lavanda** ou **Sol de pêssego**. A preferência fica no navegador. As cores dos documentos emitidos permanecem as mesmas.
 
-### Novidades da versão 0.7
+### Novidades da versão 0.8
+
+- **Atividades com material de apoio.** Em **Crianças → Lia Martins → Sessões**, abra **Atividade para casa** de uma sessão finalizada. Escolha **Biblioteca de atividades → Caça às cores** para experimentar a cartela ilustrada. Tanto o modelo próprio quanto a atividade individual podem levar uma imagem com descrição e uma orientação em áudio da profissional.
+- **Gravação opcional.** Em navegadores compatíveis, **Gravar voz** permite registrar até 20 segundos após autorizar o microfone. Ouça e confirme o anexo. Também é possível carregar um arquivo de até 220 KiB. Use apenas ilustrações e a voz da profissional. Não use dados, fotos ou gravações de crianças.
+- **Acessos individuais.** Marque Ana e João em **Quem vai receber?**, confira os destinatários e o material e escolha **Gerar 2 links de teste**. Selecione João, abra **Ver como família** e confirme **Fizemos**. Ao voltar, confira a primeira abertura e o retorno de cada link. A ficha mostra quantos acessos ativos já tiveram confirmação. É possível revogar apenas um deles.
+
+O sistema registra qual endereço foi aberto. Qualquer pessoa com o endereço pode usá-lo, inclusive a profissional durante um teste. Consulte o [roteiro da 0.8 e os limites de arquivos](docs/superpowers/plans/2026-12-28-atividades-e-responsaveis.md).
+
+### Evolução, biblioteca e agenda
 
 1. Abra **Crianças → Lia Martins → Evolução por meta**. Escolha uma meta e filtre pelo histórico completo, últimos 30 ou 90 dias ou período personalizado. Selecione uma data no gráfico ou use as setas. A linha contínua com círculos indica acertos sem apoio. A tracejada com losangos indica acertos com apoio. **Ver tabela** apresenta os números por sessão finalizada.
 2. Na mesma ficha, abra **Sessões → Atividade para casa** de uma sessão finalizada. Em **Biblioteca de atividades**, procure “historia”, aplique **História em dupla** e adapte a cópia. Para criar um modelo reutilizável, escolha **Novo modelo** e escreva orientações gerais, sem nomes nem informações clínicas. O consultório dispõe de quatro exemplos e pode editar ou excluir seus próprios modelos.
-3. Marque **Incluir resumo da sessão para a família**. Edite a sugestão baseada na atividade e nas orientações aos responsáveis. Revise a prévia e marque a confirmação antes de gerar o link. Alterar o texto exige nova revisão. O resumo é opcional, tem limite de 700 caracteres e fica fora dos modelos reutilizáveis. Sair sem gerar o link descarta o rascunho do resumo.
+3. Marque **Incluir resumo da sessão para a família**. Edite a sugestão baseada na atividade e nas orientações aos responsáveis. Selecione os contatos. Revise a prévia e marque a confirmação antes de gerar o link. Alterar o texto exige nova revisão. O resumo é opcional, tem limite de 700 caracteres e fica fora dos modelos reutilizáveis. Sair sem gerar o link descarta o rascunho do resumo.
 4. Em **Agenda → Próxima semana**, escolha **Lembrete** no horário de Lia. Selecione o responsável e confira a mensagem. Use **Copiar texto** para testar sem sair do piloto. O exemplo tem os telefones em branco. Com um número brasileiro válido com DDD e após confirmar a revisão, **Abrir WhatsApp** repassa o número e o texto ao serviço externo. O envio depende da pessoa que opera o aplicativo. Não envie os dados de demonstração.
 
 ### Cadastro clínico
@@ -39,7 +47,7 @@ O relatório para a escola omite o nascimento. Todos os modelos trazem o nome da
 ### Atividade da família
 
 1. Em **Hoje**, abra **Atividade para casa** na sessão de Lia. A atividade também está disponível na sessão e na ficha, com os dados de cada atendimento.
-2. Confira o título, as instruções e a frequência. Escolha o prazo, marque **Revisei as instruções que a família verá** e selecione **Gerar link de teste**.
+2. Confira o título, as instruções e a frequência. Escolha o prazo e um responsável, marque a revisão dos destinatários e do conteúdo e selecione **Gerar link de teste**.
 3. Use **Ver como família**. Comente, toque em **Fizemos** e use **Voltar**. Confira o retorno na ficha. Depois, use **Revogar link** e confira o histórico. Essa simulação fica no mesmo navegador. Para testar um acesso separado, siga a seção do servidor.
 
 ### Relatórios, cobranças e recibos
@@ -55,10 +63,10 @@ O relatório para a escola omite o nascimento. Todos os modelos trazem o nome da
 1. Em **Hoje**, toque em **Retomar** ao lado de Lia Martins. É o exemplo com duas pessoas responsáveis pela criança e com horários reservados em quatro semanas.
 2. Toque em **Acerto** na meta **Nomear objetos**. O total passa de 19 para 20 e o indicador passa de 67% para 70%. Use **Desfazer** ou o botão de menos para corrigir. As teclas 1, 2 e 3 contam acerto, apoio e erro na meta selecionada. Ctrl + Z desfaz.
 3. Em **Revisar evolução**, confira 70%, 50% e 50%. Edite o texto e escolha **Finalizar evolução**. A agenda registra presença. Se houver apenas uma cobrança válida com saldo, ela vem selecionada. No exemplo, o saldo passará de duas sessões para uma. Para decidir depois, escolha **Vincular depois** antes de finalizar e acesse **Financeiro → Sessões sem cobrança → Vincular**. A pendência não impede a emissão de relatório. Em uma correção, o histórico preserva a versão anterior e a identificação profissional do fechamento.
-4. Em **Atividade para casa**, gere o acesso de teste e use **Ver como família**. A confirmação **Fizemos** e o comentário aparecem na ficha. Nenhuma mensagem é enviada, e o acesso não abre em outro dispositivo.
+4. Em **Atividade para casa**, escolha o responsável, revise e gere o acesso de teste e use **Ver como família**. A confirmação **Fizemos** e o comentário aparecem na ficha. Nenhuma mensagem é enviada, e o acesso não abre em outro dispositivo.
 5. No exemplo de Bento Costa, entre na ficha e observe que **Iniciar sessão** está indisponível. Preencha **Registrar consentimento** com dados de teste e salve. Agora é possível iniciar o atendimento.
 6. Em **Agenda**, escolha **Presença** para Caio Ramos. Selecione **Falta justificada** e salve. Use **Agendar reposição** e escolha um horário posterior livre. O horário original só passa a **Reposta** quando a reposição recebe presença manual ou sua evolução é finalizada. A presença manual deixa a evolução pendente.
-7. Para repetir o roteiro na prévia, use **Meu consultório → Restaurar exemplo**. A confirmação substitui as alterações locais da prévia 0.7.
+7. Para repetir o roteiro na prévia, use **Meu consultório → Restaurar exemplo**. A confirmação substitui as alterações locais da prévia 0.8.
 
 ## Testar o consultório com login
 
@@ -79,11 +87,11 @@ Abra [o consultório local](http://127.0.0.1:3210/) no computador que executa o 
 
 ### Portal no servidor local
 
-1. Na conta de teste com o exemplo de Lia, abra **Hoje → Atividade para casa**. Revise o texto que o responsável verá e escolha a validade de 1, 3, 7 ou 14 dias. Aguarde o salvamento e marque a revisão. Use **Gerar link local**.
+1. Na conta de teste com o exemplo de Lia, abra **Hoje → Atividade para casa**. Revise o texto que o responsável verá e escolha a validade de 1, 3, 7 ou 14 dias. Escolha o responsável, aguarde o salvamento e marque a revisão. Use **Gerar link local**. Se escolher vários contatos, o botão indica a quantidade de links. Selecione cada contato para abrir ou copiar o endereço correspondente.
 2. Use **Abrir como família** ou **Copiar mensagem**. Para um teste independente, cole apenas o endereço completo em outro navegador no mesmo computador. Não envie a mensagem. O endereço aponta para a máquina que executa o servidor. Quem tiver esse link poderá consultar a atividade e responder durante a validade.
 3. Confirme com **Fizemos**, com ou sem comentário. O responsável pode atualizar o comentário sem ler o texto anterior. A tela da família mostra o primeiro nome da criança, a identificação da profissional, a atividade, o resumo se aprovado, o prazo e o estado da confirmação. Evite incluir conteúdo privado no texto livre.
 4. De volta ao consultório, use **Atualizar** ou aguarde a atualização automática da aba visível. A resposta aparece na ficha. Revogue o link e abra o endereço antigo para conferir a mensagem de acesso indisponível. A revogação preserva o retorno já recebido. A retirada do consentimento no cadastro também desativa os acessos.
-5. O endereço só pode ser copiado na aba que o gerou, antes de recarregá-la. Para substituí-lo depois disso, revogue o acesso e gere outro. A página da família limpa o código da barra de endereços. Para reabrir a atividade, use novamente o endereço completo original ainda válido.
+5. O endereço só pode ser copiado na aba que o gerou, antes de recarregá-la. Para gerar outra rodada de links, revogue os acessos ativos da atividade ou aguarde a expiração. A página da família limpa o código da barra de endereços. Para reabrir a atividade, use novamente o endereço completo original ainda válido.
 
 ### Recuperar uma cópia de teste
 
@@ -91,7 +99,7 @@ Consulte o [guia de backup e restauração](docs/backup-local.md). O backup de t
 
 ## Limites do piloto
 
-O servidor fica no computador local e usa PostgreSQL incorporado por PGlite. O banco é separado por conta, com uma linha de dados por consultório. Há um limite de 4 MiB por pedido de salvamento, incluindo a ficha, o histórico e o logotipo. O servidor local não fornece hospedagem, verificação de e-mail, recuperação de senha nem backup gerenciado. O navegador pode excluir os dados da prévia. A prévia 0.7 usa armazenamento próprio e não importa as alterações de prévias anteriores. Faça uma cópia com o servidor parado antes de abrir um banco anterior na nova versão. Evoluções finalizadas sem cobrança aparecem como pendências para vinculação manual.
+O servidor fica no computador local e usa PostgreSQL incorporado por PGlite. O banco é separado por conta, com uma linha de dados por consultório. Há um limite de 4 MiB por pedido de salvamento, incluindo a ficha, o histórico, os anexos, os modelos e o logotipo. Se o navegador não puder salvar, aparecerá **Só nesta aba**. Exporte os dados antes de fechar. O servidor local não fornece hospedagem, verificação de e-mail, recuperação de senha nem backup gerenciado. O navegador pode excluir os dados da prévia. A prévia 0.8 usa armazenamento próprio e não importa as alterações de prévias anteriores. Faça uma cópia com o servidor parado antes de abrir um banco anterior na nova versão. Evoluções finalizadas sem cobrança aparecem como pendências para vinculação manual.
 
 Não use dados de pacientes. O consentimento é simulado. O portal do servidor aceita acessos locais. A prévia HTML simula o portal no próprio navegador. Não há endereço público. O lembrete da agenda pode abrir o WhatsApp sob comando da profissional. Ele não inclui o link local da atividade. Os documentos são demonstrativos, sem valor clínico ou fiscal. Não há pagamento real, assinatura eletrônica, emissão fiscal ou envio automático. Os PDFs usam fontes locais com caracteres latinos. Caracteres ausentes, como alguns emojis, aparecem como ponto de interrogação.
 

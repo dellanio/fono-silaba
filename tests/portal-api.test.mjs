@@ -269,6 +269,9 @@ test('portal da família com dois consultórios e acesso sem login', async (t) =
           has_column_privilege('family_links','visit_id','SELECT') AS visit,
           has_column_privilege('family_links','child_id','SELECT') AS child,
           has_column_privilege('family_links','digest','SELECT') AS digest,
+          has_column_privilege('family_links','guardian_id','SELECT') AS guardian,
+          has_column_privilege('family_links','guardian_name','SELECT') AS recipient,
+          has_column_privilege('family_links','opened_at','SELECT') AS opened,
           has_column_privilege('family_links','response','SELECT') AS response,
           has_column_privilege('family_links','task','UPDATE') AS edit`)
         for (const [field, allowed] of Object.entries(access))
@@ -404,6 +407,28 @@ test('portal da família com dois consultórios e acesso sem login', async (t) =
           assert.equal(content.includes(digest(link.token)), false)
         }
       }
+    },
+  )
+
+  await t.test(
+    'a atualização de um banco da versão 0.7 preserva os links existentes',
+    async () => {
+      // Somente nesta cópia temporária, reproduzir o esquema de links anterior.
+      await app.db.exec(`
+        DROP TRIGGER IF EXISTS on_first_opening ON family_links;
+        DROP INDEX IF EXISTS family_active_recipient;
+        ALTER TABLE family_links
+          DROP COLUMN IF EXISTS guardian_name,
+          DROP COLUMN IF EXISTS guardian_id,
+          DROP COLUMN IF EXISTS opened_at;
+        CREATE UNIQUE INDEX IF NOT EXISTS family_per_visit
+          ON family_links(owner, visit_id) WHERE NOT revoked;
+      `)
+      await app.close()
+      app = await startLocal(settings)
+      assert.deepEqual(await a.list(), replacement.links)
+      assert.equal((await view(replacement.token)).confirmed, false)
+      assert.deepEqual(await a.list(), replacement.links)
     },
   )
 
@@ -554,6 +579,250 @@ test('portal da família com dois consultórios e acesso sem login', async (t) =
       const next = await a.create()
       await closed(token)
       assert.equal((await view(next.token)).task.summary, undefined)
+    },
+  )
+
+  const child = a.data.children[0]
+  const [primary, secondary] = child.guardians
+  const guardianIds = [primary.id, secondary.id]
+  const batch = () => a.family('create', { visitId, guardianIds })
+
+  await t.test(
+    'a emissão confere o conjunto de responsáveis antes de alterar os acessos existentes',
+    async () => {
+      now += 61000
+      const original = await a.create()
+      await request(
+        'family/create',
+        { revision: a.revision, visitId, guardianIds },
+        undefined,
+        401,
+      )
+      await a.family(
+        'create',
+        { revision: b.revision, visitId, guardianIds },
+        409,
+      )
+      for (const invalid of [
+        [],
+        null,
+        primary.id,
+        {},
+        [null],
+        [1],
+        [''],
+        [primary],
+        [primary.id, primary.id],
+        [primary.id, a.data.children[1].guardians[0].id],
+        [b.data.children[0].guardians[0].id],
+      ])
+        await a.family('create', { visitId, guardianIds: invalid }, 400)
+      await b.family('create', { visitId, guardianIds }, 400)
+      assert.deepEqual(await a.list(), original.links)
+      assert.equal((await view(original.token)).confirmed, false)
+      assert.deepEqual(await a.list(), original.links)
+    },
+  )
+
+  await t.test(
+    'cada responsável tem um acesso próprio, primeira abertura e retorno independentes',
+    async () => {
+      const old = (await a.list())[0]
+      const otherAccount = await b.list()
+      const revision = a.revision
+      const { issued, links } = await batch()
+      assert.equal(issued.length, 2)
+      assert.equal(links.find((l) => l.id === old.id).revoked, true)
+      const [one, two] = issued
+      assert.notEqual(one.token, two.token)
+      assert.notEqual(one.id, two.id)
+      const current = links.filter((l) => !l.revoked && l.visitId === visitId)
+      assert.deepEqual(
+        current.map((l) => l.id),
+        issued.map((i) => i.id),
+      )
+      assert.deepEqual(
+        current.map((l) => l.guardianId),
+        guardianIds,
+      )
+      assert.deepEqual(
+        current.map((l) => l.guardianName),
+        [primary.name, secondary.name],
+      )
+      assert.deepEqual(
+        current.map((l) => l.openedAt),
+        [null, null],
+      )
+      assert.deepEqual(current[0].task, current[1].task)
+      await b.family('revoke', { id: one.id }, 404)
+      await reply(one.token, 'x'.repeat(301), 400)
+      assert.deepEqual(await a.list(), links)
+
+      const { childName, professional, profession, task, expires } = current[0]
+      const visible = {
+        childName,
+        professional,
+        profession,
+        task,
+        expires,
+        confirmed: false,
+      }
+      now += 1000
+      const firstOpen = now
+      assert.deepEqual(await view(one.token), visible)
+      now += 1000
+      assert.deepEqual(await view(one.token), visible)
+      const state = async (id) => (await a.list()).find((l) => l.id === id)
+      assert.equal((await state(one.id)).openedAt, firstOpen)
+      assert.equal((await state(two.id)).openedAt, null)
+      assert.deepEqual(await reply(one.token, 'Primeiro retorno'), {
+        ...visible,
+        confirmed: true,
+      })
+      now += 1000
+      assert.deepEqual(await reply(two.token, ''), {
+        ...visible,
+        confirmed: true,
+      })
+      assert.equal((await state(two.id)).openedAt, now)
+      assert.equal((await state(two.id)).response, '')
+      assert.equal((await state(one.id)).openedAt, firstOpen)
+      assert.equal((await state(one.id)).response, 'Primeiro retorno')
+      assert.equal((await a.me()).revision, revision)
+      assert.deepEqual(await b.list(), otherAccount)
+
+      await a.revoke(one.id)
+      await closed(one.token)
+      assert.equal((await state(one.id)).response, 'Primeiro retorno')
+      assert.equal((await view(two.token)).confirmed, true)
+      const response = await fetch(app.url + '/api/export', {
+        headers: { Cookie: a.cookie },
+      })
+      assert.equal(response.status, 200)
+      const archive = unzipSync(new Uint8Array(await response.arrayBuffer()))
+      const content = strFromU8(archive['familia.json'])
+      assert.deepEqual(JSON.parse(content), { links: await a.list() })
+      for (const { token } of issued) {
+        assert.equal(content.includes(token), false)
+        assert.equal(content.includes(digest(token)), false)
+      }
+      const before = await a.list()
+      await app.close()
+      app = await startLocal(settings)
+      assert.deepEqual(await a.list(), before)
+      const replacement = await a.family('create', {
+        visitId,
+        guardianIds: [primary.id],
+      })
+      assert.equal(replacement.issued.length, 1)
+      await closed(two.token)
+      await a.create()
+      await closed(replacement.issued[0].token)
+    },
+  )
+
+  await t.test(
+    'os acessos mantêm os anexos da atividade salva quando o rascunho muda',
+    async () => {
+      // Cabeçalhos sintéticos sem imagem de criança ou gravação de voz.
+      const media = {
+        image:
+          'data:image/jpeg;base64,' +
+          btoa('\xff\xd8\xff\xe0' + '\0'.repeat(64) + '\xff\xd9'),
+        description: 'Uma bola azul',
+        audio:
+          'data:audio/wav;base64,' +
+          btoa('RIFF\0\0\0\0WAVE' + '\0'.repeat(9000)),
+      }
+      const activity = a.data.visits[0].family.activity
+      for (const invalid of [
+        { ...media, guardianId: primary.id },
+        { ...media, image: 'https://example.invalid/foto.jpg' },
+        { ...media, description: '' },
+      ]) {
+        activity.media = invalid
+        await request(
+          'data',
+          { opId: randomUUID(), revision: a.revision, data: a.data },
+          a.cookie,
+          400,
+        )
+      }
+      activity.media = media
+      await a.save()
+      const summary = 'Fizemos uma atividade.'
+      const { issued } = await a.family('create', {
+        visitId,
+        guardianIds,
+        summary,
+        summaryReviewed: true,
+        media: { audio: 'https://example.invalid/ignorado' },
+      })
+      delete activity.media
+      await a.save()
+      for (const { token } of issued) {
+        const page = await view(token)
+        assert.deepEqual(page.task, { ...activity, media, summary })
+      }
+      const next = await batch()
+      assert.equal((await view(next.issued[0].token)).task.media, undefined)
+    },
+  )
+
+  await t.test(
+    'a troca do cadastro preserva o nome de emissão e exclui apenas o acesso do contato removido',
+    async () => {
+      const {
+        issued: [one, two],
+      } = await batch()
+      const name = secondary.name
+      secondary.name = 'Outro nome'
+      await a.save()
+      assert.equal(
+        (await a.list()).find((l) => l.id === two.id).guardianName,
+        name,
+      )
+      child.guardians = [primary]
+      await a.save()
+      await closed(two.token)
+      assert.equal((await view(one.token)).confirmed, false)
+      child.guardians = [primary, secondary]
+      await a.save()
+      await closed(two.token)
+      const { issued } = await batch()
+      const consent = child.consent
+      child.consent = null
+      await a.save()
+      for (const { token } of issued) await closed(token)
+      child.consent = consent
+      await a.save()
+      for (const { token } of issued) await closed(token)
+    },
+  )
+
+  await t.test(
+    'lotes concorrentes não se misturam e o prazo limita também o registro de abertura',
+    async () => {
+      now += 61000
+      const pair = await Promise.all([batch(), batch()])
+      const all = await a.list()
+      const active = all.filter((l) => l.visitId === visitId && !l.revoked)
+      assert.deepEqual(
+        active.map((l) => l.guardianId),
+        guardianIds,
+      )
+      const latest = pair.find(({ issued }) => issued[0].id === active[0].id)
+      assert.equal(latest.issued[1].id, active[1].id)
+      for (const { token } of pair.find((p) => p !== latest).issued)
+        await closed(token)
+      now = active[0].expires - 1
+      await view(latest.issued[0].token)
+      now++
+      for (const { token } of latest.issued) await closed(token)
+      await a.login()
+      const after = await a.list()
+      assert.equal(after.find((l) => l.id === active[0].id).openedAt, now - 1)
+      assert.equal(after.find((l) => l.id === active[1].id).openedAt, null)
     },
   )
 

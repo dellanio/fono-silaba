@@ -37,7 +37,8 @@ import {
   type Guardian,
   type Visit,
 } from './clinic'
-import { linkHistory, liveLink, type FamilyLink } from './portal'
+import type { FamilyLink } from './portal'
+import { activeAccesses, visitFeedback } from './recipients'
 import { uncovered } from './billing'
 import { summary, total } from './domain'
 import { orderByDate } from './scheduling'
@@ -1195,19 +1196,18 @@ function ChildRecord({
             {visits.map((v) => {
               const n = v.session.rows.reduce((sum, row) => sum + total(row), 0)
               const done = !!v.session.closed
-              const channel = liveLink(links, v.id)
-              const responses = [
-                ...linkHistory(links, v.id),
-                ...(v.family.response !== null && v.family.shared
-                  ? [
-                      {
-                        title: v.family.shared.title,
-                        comment: v.family.response,
-                      },
-                    ]
-                  : []),
-                ...v.family.previous,
-              ]
+              const responses = visitFeedback(v, links)
+              const current = activeAccesses(links, v.id)
+              const local =
+                v.family.shared &&
+                !v.family.revoked &&
+                (v.family.expires ?? 0) > Date.now()
+                  ? (v.family.recipients ?? [v.family]).filter(
+                      (r) => !r.revoked,
+                    )
+                  : []
+              const live = [...current, ...local]
+              const pending = live.filter((r) => r.response === null).length
               return (
                 <div key={v.id} className="kids-visit">
                   <button
@@ -1236,15 +1236,22 @@ function ChildRecord({
                     >
                       <Home size={16} />
                       Atividade para casa
-                      {channel?.response === null
-                        ? ' · Aguardando retorno'
-                        : ''}
+                      {live.length > 1
+                        ? ' · ' +
+                          (live.length - pending) +
+                          ' de ' +
+                          live.length +
+                          ' confirmações'
+                        : pending
+                          ? ' · Aguardando retorno'
+                          : ''}
                       <ArrowUpRight size={16} />
                     </button>
                   )}
                   {responses.map((r, i) => (
                     <p className="kids-reply" key={i}>
-                      <strong>Família · Fizemos</strong> · {r.title}
+                      <strong>{r.guardianName ?? 'Família'} · Fizemos</strong> ·{' '}
+                      {r.title}
                       {r.comment && <small>{r.comment}</small>}
                     </p>
                   ))}

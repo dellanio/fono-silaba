@@ -1,3 +1,5 @@
+import { validMedia, type ActivityMedia } from './media.ts'
+
 // A ordem é a mesma dos controles de cada meta na tela de sessão.
 export type Counts = [acerto: number, apoio: number, erro: number]
 export type Entry = { goal: number; category: number; delta: 1 | -1 }
@@ -5,6 +7,7 @@ export type Activity = {
   title: string
   instructions: string
   frequency: string
+  media?: ActivityMedia
 }
 
 export function adjust(rows: Counts[], e: Entry): Counts[] {
@@ -52,9 +55,12 @@ export function forFamily({
   title,
   instructions,
   frequency,
+  media,
 }: Activity): Activity {
   // A lista explícita evita expor novos campos privados adicionados à sessão.
-  return { title, instructions, frequency }
+  const copy: Activity = { title, instructions, frequency }
+  if (validMedia(media)) copy.media = { ...media }
+  return copy
 }
 export type Feedback = { title: string; comment: string }
 export function archiveFeedback(

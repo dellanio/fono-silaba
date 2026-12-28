@@ -233,3 +233,70 @@ test('a tela da sessão separa os modelos, o rascunho e o resumo aprovado', asyn
     /Biblioteca de atividades|Histórias com figuras|Revisei/,
   )
 })
+
+test('a tela profissional mostra só o link e o comentário do acesso selecionado', async (t) => {
+  const vite = await createServer({
+    server: { middlewareMode: true, hmr: false, watch: null },
+    optimizeDeps: { noDiscovery: true, include: [] },
+    appType: 'custom',
+  })
+  t.after(() => vite.close())
+  const { default: Family } = await vite.ssrLoadModule('/src/Family.tsx')
+  const { default: Children } = await vite.ssrLoadModule('/src/Children.tsx')
+  const { guardians } = data.children[0]
+  const links = guardians.map((g, i) => ({
+    ...link,
+    id: g.id,
+    guardianId: g.id,
+    guardianName: g.name,
+    openedAt: i ? Date.now() : null,
+    respondedAt: i ? Date.now() : null,
+    response: i ? 'Terminamos hoje' : null,
+  }))
+  const render = (items) =>
+    renderToStaticMarkup(
+      createElement(Family, {
+        data: visit.family,
+        childName: 'Lia',
+        professional: 'Marina',
+        profession: 'Fonoaudióloga',
+        visitId: visit.id,
+        choices: [],
+        guardians,
+        primaryId: guardians[0].id,
+        sharing: {
+          links: items,
+          getUrl: (id) =>
+            'http://127.0.0.1:3210/familia#' +
+            (id === links[0].id ? 'primeiro' : 'segundo'),
+          ready: true,
+          busy: false,
+        },
+      }),
+    )
+  const form = render([])
+  assert.match(form, /Quem vai receber/)
+  assert.match(form, /Principal/)
+  assert.doesNotMatch(form, /checked=""/)
+  assert.match(form, /type="submit" disabled=""/)
+  const panel = render(links)
+  assert.match(panel, /familia#primeiro/)
+  assert.doesNotMatch(panel, /familia#segundo|Terminamos hoje/)
+  assert.match(panel, /Sem abertura/)
+  assert.match(panel, /Atividade confirmada/)
+  const second = render(links.slice().reverse())
+  assert.match(second, /Primeira abertura/)
+  assert.match(second, /Terminamos hoje/)
+  assert.match(second, /familia#segundo/)
+  assert.doesNotMatch(second, /familia#primeiro/)
+  const card = renderToStaticMarkup(
+    createElement(Children, {
+      data,
+      links,
+      childId: visit.childId,
+      openFamily: () => {},
+    }),
+  )
+  assert.match(card, /1 de 2 confirmações/)
+  assert.match(card, /João Martins.*Fizemos.*Terminamos hoje/)
+})

@@ -86,7 +86,7 @@ export function changesQueue(
   }
 }
 
-const key = 'fono.fern.preview.07'
+const key = 'fono.fern.preview.08'
 const conflictText =
   'Os dados foram alterados em outra aba. Salve uma cópia antes de recarregar.'
 export function portable() {
@@ -123,5 +123,30 @@ export function portable() {
     get saved() {
       return available
     },
+  }
+}
+
+// Antecipar um anexo que encheria a fila de gravações. Reservar espaço para
+// edições, respostas e o envelope da operação no limite de 4 MiB do piloto.
+function mediaSize(data: Clinic) {
+  let bytes = 0
+  for (const item of data.activityTemplates ?? [])
+    bytes += (item.media?.image?.length ?? 0) + (item.media?.audio?.length ?? 0)
+  for (const { family } of data.visits) {
+    for (const task of [family.activity, family.shared])
+      bytes +=
+        (task?.media?.image?.length ?? 0) + (task?.media?.audio?.length ?? 0)
+  }
+  return bytes
+}
+export function checkMediaSpace(before: Clinic, after: Clinic) {
+  if (mediaSize(after) <= mediaSize(before)) return
+  if (
+    new TextEncoder().encode(JSON.stringify(after)).length >
+    4 * 1024 * 1024 - 65536
+  ) {
+    throw Error(
+      'O anexo excede o espaço disponível no piloto. Use um arquivo menor ou remova anexos de modelos sem uso.',
+    )
   }
 }

@@ -1,0 +1,80 @@
+.family-people {
+  padding: 0;
+  border: none;
+  margin: 22px 0 0;
+  min-width: 0;
+}
+.family-people legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
+  font-weight: 650;
+  padding: 0;
+  margin-bottom: 6px;
+}
+.people-list {
+  display: grid;
+  gap: 10px;
+  margin: 13px 0 2px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 204px), 1fr));
+}
+.people-list label {
+  display: flex;
+  padding: 12px 14px;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  border: 1px solid var(--field-border);
+  border-radius: 14px;
+}
+.people-list label.chosen {
+  background: var(--surface-soft);
+  border-color: var(--sage-dark);
+  box-shadow: inset 0 0 0 1px var(--sage-dark);
+}
+.people-list input {
+  flex: none;
+  accent-color: var(--sage-dark);
+  width: 20px;
+  height: 20px;
+}
+.people-list span,
+.people-history div,
+.person-detail {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-size: 16px;
+}
+.people-list small,
+.people-history span,
+.person-detail span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ink-muted);
+  font-size: 14px;
+}
+.person-detail {
+  margin-top: 20px;
+}
+.family-people + .family-validity {
+  margin-top: 9px;
+  padding-top: 13px;
+}
+.people-history div {
+  margin-top: 14px;
+  border-top: 1px solid var(--f-line);
+  padding-top: 14px;
+}
+.people-history summary {
+  min-height: 44px;
+  cursor: pointer;
+}
+.people-history p {
+  white-space: pre-wrap;
+}
+.family-card .family-access .family-message {
+  user-select: text;
+}

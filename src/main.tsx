@@ -16,6 +16,7 @@ import './app.css'
 import {
   api,
   changesQueue,
+  checkMediaSpace,
   portable,
   RequestFailure,
   type Account,
@@ -147,7 +148,10 @@ function Office({
     }
   }, [writer, status.error])
   function change(next: Clinic, reset = false) {
-    if (!reset) validateClinic(next, draft.current)
+    if (!reset) {
+      checkMediaSpace(draft.current, next)
+      validateClinic(next, draft.current)
+    }
     if (local) {
       try {
         local.write(next)

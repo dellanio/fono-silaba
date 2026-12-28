@@ -141,6 +141,29 @@ test('biblioteca nomeada, separada da sessão, permite editar só os modelos pr�
   assert.match(html, /<dialog[^>]+aria-labelledby=/)
   assert.match(html, /Buscar modelos/)
   assert.doesNotMatch(html, /Instrução individual/)
+  assert.doesNotMatch(html, /<img|<audio/)
+  const media = {
+    image:
+      'data:image/jpeg;base64,' +
+      Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0xff, 0xd9]).toString('base64'),
+    description: 'Exemplo de cor',
+    audio:
+      'data:audio/wav;base64,' +
+      Buffer.from('RIFF1234WAVEfmt ').toString('base64'),
+  }
+  const preview = renderToStaticMarkup(
+    createElement(LibraryDialog, {
+      ...props,
+      current: {
+        ...props.current,
+        media: { ...media, description: 'Descrição particular' },
+      },
+      templates: [{ ...template, media }],
+    }),
+  )
+  assert.match(preview, /alt="Exemplo de cor"/)
+  assert.match(preview, /<audio[^>]+controls/)
+  assert.doesNotMatch(preview, /Descrição particular|autoPlay/i)
   assert.equal(html.match(/aria-label="Editar /g).length, 1)
   assert.equal(html.match(/aria-label="Excluir /g).length, 1)
   assert.equal(

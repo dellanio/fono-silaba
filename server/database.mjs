@@ -91,11 +91,35 @@ const schema = `
     CHECK ((response IS NULL) = (responded_at IS NULL))
   );
   CREATE INDEX IF NOT EXISTS family_by_owner ON family_links(owner, created_at DESC, seq DESC);
-  CREATE UNIQUE INDEX IF NOT EXISTS family_per_visit ON family_links(owner, visit_id) WHERE NOT revoked;
+  -- Até a versão 0.7 o acesso era por sessão. Os links antigos não identificam
+  -- um responsável e continuam válidos até a expiração ou substituição.
+  ALTER TABLE family_links
+    ADD COLUMN IF NOT EXISTS guardian_id varchar(64),
+    ADD COLUMN IF NOT EXISTS guardian_name text,
+    ADD COLUMN IF NOT EXISTS opened_at bigint;
+  CREATE UNIQUE INDEX IF NOT EXISTS family_active_recipient
+    ON family_links(owner,visit_id,guardian_id) NULLS NOT DISTINCT WHERE NOT revoked;
+  DROP INDEX IF EXISTS family_per_visit;
   GRANT USAGE ON SCHEMA public TO fono_app, fono_portal;
   GRANT SELECT, INSERT, UPDATE(revoked) ON family_links TO fono_app;
   GRANT SELECT(child_name, professional, profession, task, expires_at, responded_at),
-    UPDATE(response, responded_at) ON family_links TO fono_portal;
+    UPDATE(response, responded_at, opened_at) ON family_links TO fono_portal;
+
+  -- A abertura não dá ao portal permissão para ler o responsável ou a data.
+  -- O primeiro registro fica fixo, inclusive sob consultas concorrentes.
+  CREATE OR REPLACE FUNCTION public.first_family_opening()
+  RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog AS $body$
+  BEGIN
+    IF OLD.guardian_id IS NULL OR OLD.opened_at IS NOT NULL THEN
+      RETURN NULL;
+    END IF;
+    NEW.opened_at := nullif(current_setting('fono.family_time', true),'')::bigint;
+    RETURN NEW;
+  END
+  $body$;
+  CREATE OR REPLACE TRIGGER on_first_opening
+    BEFORE UPDATE OF opened_at ON family_links
+    FOR EACH ROW EXECUTE FUNCTION public.first_family_opening();
 
   -- Inativar a ficha ou retirar o consentimento cancela os links no mesmo
   -- salvamento. A reativação exige outro link. O retorno anterior permanece.
@@ -108,6 +132,10 @@ const schema = `
       WHERE child->>'id'=link.child_id AND jsonb_typeof(child->'consent')='object'
         AND coalesce(child->>'status', 'active')='active'
         AND child->>'archivedAt' IS NULL
+        AND (link.guardian_id IS NULL OR EXISTS (
+          SELECT FROM jsonb_array_elements(child->'guardians') AS guardian
+          WHERE guardian->>'id'=link.guardian_id
+        ))
     );
     RETURN NEW;
   END

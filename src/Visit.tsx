@@ -4,6 +4,7 @@ import {
   age,
   prettyDate,
   initials,
+  primaryGuardian,
   visitSeries,
   today,
 } from './clinic'
@@ -56,7 +57,8 @@ import { Gauge, icons, Trend } from './graphs'
 import './index.css'
 import Family from './Family'
 import type { Sharing } from './useSharing'
-import { linkHistory, liveLink, activitiesFor, summaryDraft } from './portal'
+import { activitiesFor, summaryDraft } from './portal'
+import { activeAccesses, visitFeedback } from './recipients'
 import './app.css'
 
 type Screen = 'session' | 'review' | 'family'
@@ -199,8 +201,8 @@ export default function VisitView({
   saving: boolean
 }) {
   const { session: s, family } = visit
-  const channel = liveLink(sharing?.links ?? [], visit.id)
-  const feedback = linkHistory(sharing?.links ?? [], visit.id)
+  const channels = activeAccesses(sharing?.links ?? [], visit.id)
+  const feedback = visitFeedback(visit, sharing?.links ?? [])
   const book = ledger(data)
   const options = availablePlans(data, visit)
   const [planId, choosePlan] = useState(() =>
@@ -441,16 +443,12 @@ export default function VisitView({
             <button className="dark action" onClick={household}>
               Atividade da família <ArrowRight size={17} />
             </button>
-            {[...feedback, ...family.previous].map((v, i) => (
+            {feedback.map((v, i) => (
               <p key={i} className="wrap">
+                {v.guardianName ? v.guardianName + ' · ' : ''}
                 {v.title} · Fizemos · {v.comment || 'Sem comentário'}
               </p>
             ))}
-            {family.response !== null && (
-              <p className="wrap">
-                A família marcou “Fizemos”. {family.response}
-              </p>
-            )}
           </>
         )}
         {overlay === 'notifications' && (
@@ -460,9 +458,14 @@ export default function VisitView({
               <ArrowUpRight size={20} />
             </button>
             <button className="line-item" onClick={household}>
-              {(sharing ? channel?.response != null : family.response !== null)
+              {(
+                sharing
+                  ? channels.some((l) => l.response !== null)
+                  : family.response !== null ||
+                    family.recipients?.some((r) => r.response !== null)
+              )
                 ? 'A família confirmou a atividade'
-                : channel || family.shared
+                : channels.length > 0 || family.shared
                   ? 'Ver atividade preparada'
                   : 'Preparar a atividade em casa'}
               <ArrowUpRight size={20} />
@@ -579,6 +582,9 @@ export default function VisitView({
         professional={profile.name}
         profession={profile.profession}
         data={family}
+        saveText={saveText}
+        guardians={child.guardians}
+        primaryId={primaryGuardian(child).id}
         templates={data.activityTemplates}
         onSaveTemplates={onSaveTemplates}
         suggestedSummary={summaryDraft(visit)}

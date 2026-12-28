@@ -1,3 +1,4 @@
+import { validMedia } from './media.ts'
 import { forFamily, type Activity } from './domain.ts'
 
 export type ActivityTemplate = Activity & { id: string }
@@ -45,13 +46,14 @@ export function validateTemplates(items: ActivityTemplate[] | undefined) {
       !item ||
       typeof item !== 'object' ||
       Array.isArray(item) ||
-      Object.keys(item).length !== 4 ||
+      Object.keys(item).length !== (Object.hasOwn(item, 'media') ? 5 : 4) ||
+      (Object.hasOwn(item, 'media') && !validMedia(item.media)) ||
       !Object.hasOwn(item, 'id') ||
       typeof item.id !== 'string' ||
       !/^[\w-]{1,64}$/.test(item.id) ||
       ids.has(item.id) ||
       !Object.entries(activityLimits).every(([field, limit]) => {
-        const value = item[field as keyof Activity]
+        const value = item[field as keyof typeof activityLimits]
         return (
           Object.hasOwn(item, field) &&
           typeof value === 'string' &&
@@ -71,6 +73,8 @@ export function saveTemplate(
   reviewed: boolean,
 ): ActivityTemplate[] {
   if (!reviewed) throw Error('Revise o modelo antes de salvá-lo.')
+  if (draft.media !== undefined && !validMedia(draft.media))
+    throw Error('Confira os anexos do modelo de atividade.')
   const next = { id: draft.id, ...forFamily(draft) }
   const updated = items.some((item) => item.id === next.id)
     ? items.map((item) => (item.id === next.id ? next : item))
@@ -87,8 +91,10 @@ export function searchTemplates(
   query: string,
 ) {
   const search = normalize(query.trim())
-  return items.filter(({ title, instructions, frequency }) =>
-    normalize([title, instructions, frequency].join(' ')).includes(search),
+  return items.filter(({ title, instructions, frequency, media }) =>
+    normalize(
+      [title, instructions, frequency, media?.description].join(' '),
+    ).includes(search),
   )
 }
 
@@ -96,6 +102,7 @@ export function hasActivityText(current: Activity) {
   return Boolean(
     current.title.trim() ||
       current.instructions.trim() ||
-      current.frequency.trim(),
+      current.frequency.trim() ||
+      current.media,
   )
 }

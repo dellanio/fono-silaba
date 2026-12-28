@@ -2,6 +2,8 @@ import { type Billing, allocate, validateBilling } from './billing.ts'
 import { type Report, validateReports } from './reports.ts'
 import { type ActivityTemplate, validateTemplates } from './activityLibrary.ts'
 import { validSummary } from './portal.ts'
+import { validMedia } from './media.ts'
+import { revokeRemoved, validRecipients } from './recipients.ts'
 import type { FamilyState } from './Family'
 import { percent, total, type Activity } from './domain.ts'
 import { fresh, names, type Session } from './session.ts'
@@ -143,7 +145,11 @@ export function saveChildRecord(data: Clinic, child: Child): Clinic {
             ? { ...v, family: { ...v.family, revoked: true } }
             : v,
         )
-      : data.visits
+      : data.visits.map((v) => {
+          if (v.childId !== record.id) return v
+          const family = revokeRemoved(v.family, record)
+          return family === v.family ? v : { ...v, family }
+        })
   return { ...data, children, visits }
 }
 export function emptyFamily(): FamilyState {
@@ -393,11 +399,12 @@ const equal = (a: unknown, b: unknown): boolean => {
     )
   )
 }
-function validateFamily(f: FamilyState) {
+function validateFamily(f: FamilyState, child: Child) {
   const activity = (a: Activity, required: boolean) =>
     text(a.title, 90, required) &&
     text(a.frequency, 100, required) &&
-    text(a.instructions, 1200, required)
+    text(a.instructions, 1200, required) &&
+    (a.media === undefined || validMedia(a.media))
   requireThat(
     f &&
       activity(f.activity, false) &&
@@ -411,7 +418,8 @@ function validateFamily(f: FamilyState) {
           (f.shared.summary === undefined || validSummary(f.shared.summary))),
   )
   requireThat(
-    Array.isArray(f.previous) &&
+    validRecipients(f, child) &&
+      Array.isArray(f.previous) &&
       f.previous.every((r) => text(r.title, 90) && text(r.comment, 300)),
   )
 }
@@ -646,7 +654,7 @@ export function validateClinic(d: Clinic, previous?: Clinic) {
         'Confira a identificação profissional.',
       )
     if (!v.session.closed) requireThat(v.session.author === undefined)
-    validateFamily(v.family)
+    validateFamily(v.family, c)
   }
   requireThat(!old.size, 'As sessões existentes devem ser mantidas.')
   validateSchedule(

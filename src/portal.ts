@@ -36,6 +36,9 @@ export function sharedTask(activity: Activity, summary?: string): SharedTask {
 export type FamilyLink = {
   id: string
   visitId: string
+  guardianId?: string
+  guardianName?: string
+  openedAt?: number | null
   childName: string
   professional: string
   profession: string
