@@ -138,6 +138,7 @@
 }
 .sch-current input,
 .sch-form input,
+.sch-form textarea,
 .sch-form select {
   background: #fff;
   border: 1px solid var(--field-border);
@@ -236,6 +237,10 @@
   min-height: 44px;
   text-align: left;
   font-weight: 600;
+}
+.sch-remind {
+  color: var(--sage-dark);
+  gap: 5px;
 }
 .sch-empty {
   display: grid;
@@ -346,6 +351,39 @@
 }
 .sch-form .sch-dark {
   min-height: 48px;
+}
+.sch-reminder {
+  gap: 11px;
+}
+.sch-reminder textarea {
+  resize: vertical;
+  line-height: 1.45;
+}
+.sch-contact {
+  background: var(--surface-soft);
+  border-radius: 12px;
+  padding: 11px 13px;
+  font-size: 15px;
+}
+.sch-reminder-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sch-reminder-actions .sch-btn {
+  flex: 1 0 auto;
+  min-height: 48px;
+}
+.sch-reminder .sch-note,
+.sch-reminder > .sch-link {
+  font-size: 14px;
+}
+.sch-reminder > .sch-link {
+  justify-self: center;
+  padding-inline: 16px;
+}
+.sch-reminder [role='status'] {
+  text-align: center;
 }
 .sch-alert {
   color: var(--danger-ink);

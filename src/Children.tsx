@@ -42,6 +42,7 @@ import { uncovered } from './billing'
 import { summary, total } from './domain'
 import { orderByDate } from './scheduling'
 import './children.css'
+import GoalProgress from './GoalProgress'
 
 export type ChildrenProps = {
   data: Clinic
@@ -1185,6 +1186,7 @@ function ChildRecord({
               </button>
             ))}
           </section>
+          <GoalProgress key={child.id} data={data} child={child} />
           <section className="kids-card">
             <h2>Sessões</h2>
             {!visits.length && (

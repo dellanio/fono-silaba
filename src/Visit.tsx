@@ -56,7 +56,7 @@ import { Gauge, icons, Trend } from './graphs'
 import './index.css'
 import Family from './Family'
 import type { Sharing } from './useSharing'
-import { linkHistory, liveLink, activitiesFor } from './portal'
+import { linkHistory, liveLink, activitiesFor, summaryDraft } from './portal'
 import './app.css'
 
 type Screen = 'session' | 'review' | 'family'
@@ -173,6 +173,7 @@ export default function VisitView({
   data,
   visit,
   saveVisit,
+  onSaveTemplates,
   sharing,
   familyFrom,
   openFinance,
@@ -185,6 +186,9 @@ export default function VisitView({
   data: Clinic
   visit: Visit
   saveVisit: (visit: Visit, planId?: string) => void
+  onSaveTemplates?: (
+    templates: NonNullable<Clinic['activityTemplates']>,
+  ) => void
   sharing?: Sharing
   familyFrom?: 'today' | 'child'
   openFinance?: () => void
@@ -575,6 +579,9 @@ export default function VisitView({
         professional={profile.name}
         profession={profile.profession}
         data={family}
+        templates={data.activityTemplates}
+        onSaveTemplates={onSaveTemplates}
+        suggestedSummary={summaryDraft(visit)}
         choices={activitiesFor(data, visit, sharing?.links ?? [])}
         sharing={sharing}
         visitId={visit.id}

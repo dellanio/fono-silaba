@@ -21,11 +21,17 @@ import {
   linkHistory,
   liveLink,
   publicActivity,
+  sharedTask,
+  summaryLimit,
+  validSummary,
+  type SharedTask,
   type FamilyLink,
 } from './portal'
 import { ActivityPage, Steps, deadline } from './Portal'
 import type { Sharing } from './useSharing'
 import './family.css'
+import ActivityLibrary from './ActivityLibrary.tsx'
+import { hasActivityText, type ActivityTemplate } from './activityLibrary.ts'
 
 export type FamilyState = {
   activity: Activity
@@ -33,7 +39,7 @@ export type FamilyState = {
   expires: number | null
   revoked: boolean
   response: string | null
-  shared: Activity | null
+  shared: SharedTask | null
   previous: Feedback[]
 }
 
@@ -46,6 +52,9 @@ type Props = {
   data: FamilyState
   visitId: string
   choices: Activity[]
+  suggestedSummary?: string
+  templates?: ActivityTemplate[]
+  onSaveTemplates?: (templates: ActivityTemplate[]) => void
   sharing?: Sharing
   saving?: boolean
   onChange: (d: FamilyState) => void
@@ -60,6 +69,9 @@ export default function Family({
   data,
   visitId,
   choices,
+  suggestedSummary,
+  templates = [],
+  onSaveTemplates,
   sharing,
   saving,
   onChange,
@@ -69,6 +81,8 @@ export default function Family({
   const [preview, showPreview] = useState(false)
   const [copyStatus, copied] = useState('')
   const [reviewed, approve] = useState(false)
+  const [includeSummary, include] = useState(false)
+  const [summary, writeSummary] = useState(suggestedSummary ?? '')
   const [invalid, warn] = useState(false)
   const [, tick] = useState(0)
   const messageText = useRef<HTMLParagraphElement>(null)
@@ -81,7 +95,7 @@ export default function Family({
           childName,
           professional,
           profession,
-          task: forFamily(data.shared),
+          task: sharedTask(data.shared, data.shared.summary),
           created: data.expires - data.days * 86400000,
           expires: data.expires,
           response: data.response,
@@ -120,6 +134,7 @@ export default function Family({
     copied('')
     approve(false)
     if (!active) showPreview(false)
+    else include(false)
   }, [preview, active?.id])
 
   function change(next: FamilyState) {
@@ -153,13 +168,14 @@ export default function Family({
   }
   async function issue() {
     if (!reviewed || disabled) return
-    const shared = forFamily(activity)
+    if (includeSummary && !validSummary(summary)) return
+    const shared = sharedTask(activity, includeSummary ? summary : undefined)
     if (!Object.values(shared).every((v) => v.trim())) {
       warn(true)
       return
     }
     if (sharing) {
-      await sharing.create(visitId)
+      await sharing.create(visitId, shared.summary)
       return
     }
     onChange({
@@ -318,6 +334,17 @@ export default function Family({
                   a atividade para criar outro.
                 </p>
               )}
+              {onSaveTemplates && (
+                <ActivityLibrary
+                  templates={templates}
+                  onSave={onSaveTemplates}
+                  onApply={(task) =>
+                    change({ ...data, activity: forFamily(task) })
+                  }
+                  current={activity}
+                  disabled={disabled}
+                />
+              )}
               {choices.length > 0 && (
                 <label className="family-field">
                   Reutilizar atividade de {childName}
@@ -326,11 +353,7 @@ export default function Family({
                     disabled={sharing?.busy}
                     onChange={(e) => {
                       if (!e.target.value) return
-                      if (
-                        activity.title.trim() ||
-                        activity.instructions.trim() ||
-                        activity.frequency.trim()
-                      ) {
+                      if (hasActivityText(activity)) {
                         if (
                           !confirm(
                             'Substituir o texto atual pela atividade selecionada?',
@@ -406,6 +429,59 @@ export default function Family({
                   </select>
                 </label>
               </div>
+              {suggestedSummary === undefined ? (
+                <p className="family-note family-summary-hint">
+                  Depois de finalizar a evolução, você poderá incluir um resumo
+                  da sessão.
+                </p>
+              ) : (
+                <div className="family-summary-box">
+                  <label className="family-review">
+                    <input
+                      type="checkbox"
+                      checked={includeSummary}
+                      disabled={sharing?.busy}
+                      onChange={(e) => {
+                        include(e.target.checked)
+                        approve(false)
+                      }}
+                    />
+                    Incluir resumo da sessão para a família
+                  </label>
+                  {includeSummary && (
+                    <label className="family-field">
+                      Resumo da sessão
+                      <textarea
+                        required
+                        rows={5}
+                        maxLength={summaryLimit}
+                        disabled={sharing?.busy}
+                        placeholder="Conte o que fizeram na sessão, com palavras simples."
+                        value={summary}
+                        onChange={(e) => {
+                          writeSummary(e.target.value)
+                          approve(false)
+                        }}
+                      />
+                      <small>
+                        {suggestedSummary
+                          ? 'O rascunho usa a atividade e a orientação da evolução. '
+                          : 'Os campos da evolução estão vazios ou excedem o limite. '}
+                        Retire dados pessoais e clínicos. O rascunho é
+                        descartado ao sair sem gerar o link.
+                      </small>
+                      <small>
+                        {summary.length} de {summaryLimit} caracteres
+                      </small>
+                      {!validSummary(summary) && (
+                        <small>
+                          Escreva o resumo ou desmarque a opção para continuar.
+                        </small>
+                      )}
+                    </label>
+                  )}
+                </div>
+              )}
               {invalid && (
                 <p role="alert" className="family-alert">
                   Preencha todos os campos da atividade.
@@ -417,13 +493,19 @@ export default function Family({
                   checked={reviewed}
                   onChange={(e) => approve(e.target.checked)}
                 />
-                Revisei as instruções que a família verá.
+                {includeSummary
+                  ? 'Revisei o resumo e as instruções que a família verá.'
+                  : 'Revisei as instruções que a família verá.'}
               </label>
               <div className="family-actions">
                 <button
                   className="family-button family-primary"
                   type="submit"
-                  disabled={disabled || !reviewed}
+                  disabled={
+                    disabled ||
+                    !reviewed ||
+                    (includeSummary && !validSummary(summary))
+                  }
                 >
                   <Link2 size={18} />
                   {sharing?.busy
@@ -503,7 +585,12 @@ export default function Family({
             </span>
             <Smartphone size={23} />
           </div>
-          <Steps task={active?.task ?? activity} />
+          <Steps
+            task={
+              active?.task ??
+              sharedTask(activity, includeSummary ? summary : undefined)
+            }
+          />
           <p className="family-note">
             {active?.professional ?? professional} ·{' '}
             {active?.profession ?? profession}

@@ -8,7 +8,7 @@ import { join } from 'node:path'
 import { strFromU8, unzipSync } from 'fflate'
 import { startLocal } from '../server/index.mjs'
 import { asOwner } from '../server/database.mjs'
-import { example, openVisit } from '../src/clinic.ts'
+import { example, openVisit, updateVisit } from '../src/clinic.ts'
 
 const day = 86_400_000
 const digest = (token) => createHash('sha256').update(token).digest('hex')
@@ -374,7 +374,7 @@ test('portal da família com dois consultórios e acesso sem login', async (t) =
   )
 
   await t.test(
-    'o ZIP preserva o histórico apenas da titular, sem tokens ou resumos',
+    'o ZIP preserva o histórico apenas da titular, sem tokens nem seus hashes',
     async () => {
       for (const owner of [a, b]) {
         const response = await fetch(app.url + '/api/export', {
@@ -501,6 +501,59 @@ test('portal da família com dois consultórios e acesso sem login', async (t) =
         if (link.revoked) await closed(token)
         else assert.equal((await view(token)).expires, now + 14 * day)
       }
+    },
+  )
+
+  await t.test(
+    'resumo só é compartilhado após finalização e revisão, sem expor a biblioteca',
+    async () => {
+      const approved = {
+        visitId,
+        summary: 'Brincamos juntos.',
+        summaryReviewed: true,
+      }
+      await a.family('create', approved, 400)
+      const completed = updateVisit(a.data, {
+        ...a.visit,
+        session: { ...a.visit.session, closed: Date.now() },
+      })
+      Object.assign(a.data, completed)
+      const activity = completed.visits[0].family.activity
+      activity.summary = 'Rascunho fora da revisão'
+      a.data.activityTemplates = [
+        {
+          id: 'exemplo',
+          title: 'Modelo privado',
+          instructions: 'Instruções',
+          frequency: 'À tarde',
+        },
+      ]
+      await a.save()
+      assert.deepEqual(
+        (await a.me()).data.activityTemplates,
+        a.data.activityTemplates,
+      )
+      await b.login()
+      assert.equal((await b.me()).data.activityTemplates, undefined)
+      await a.family('create', { visitId, summary: approved.summary }, 400)
+      for (const summary of ['', '  ', true, 'a'.repeat(701)]) {
+        await a.family('create', { ...approved, summary }, 400)
+      }
+      const { token } = await a.family('create', approved)
+      const page = await view(token)
+      assert.deepEqual(page.task, { ...activity, summary: approved.summary })
+      assert.doesNotMatch(
+        JSON.stringify(page),
+        /Modelo privado|Rascunho|Nota exclusiva|Histórico privado/,
+      )
+      a.data.activityTemplates[0].title = 'Outro modelo'
+      activity.title = 'Nova versão'
+      await a.save()
+      assert.deepEqual((await view(token)).task, page.task)
+      assert.deepEqual((await reply(token, 'Conseguimos')).task, page.task)
+      const next = await a.create()
+      await closed(token)
+      assert.equal((await view(next.token)).task.summary, undefined)
     },
   )
 

@@ -383,6 +383,9 @@ function Office({
           familyFrom={page.name === 'visit' ? page.familyFrom : undefined}
           openReports={() => reports(v.childId)}
           openFinance={() => finance(v.childId)}
+          onSaveTemplates={(activityTemplates) =>
+            change({ ...draft.current, activityTemplates })
+          }
           saveVisit={(updated, planId) => {
             if (
               page.name === 'visit' &&

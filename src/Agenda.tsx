@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowUpRight,
+  Bell,
   CalendarDays,
   CalendarPlus,
   Check,
@@ -36,6 +37,8 @@ import {
   until,
   validateSchedule,
 } from './scheduling'
+import Reminder from './Reminder.tsx'
+import { canRemind } from './reminder.ts'
 import './agenda.css'
 
 export type AgendaProps = {
@@ -49,6 +52,7 @@ export type AgendaProps = {
 type Panel =
   | { kind: 'new'; childId?: string; absence?: Appointment }
   | { kind: 'status'; slot: Appointment }
+  | { kind: 'reminder'; id: string }
 type Status = Appointment['status']
 const weekdays = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
 const spellDate = (iso: string, options: Intl.DateTimeFormatOptions) =>
@@ -401,6 +405,17 @@ export default function Agenda({
   select,
 }: AgendaProps) {
   const now = today()
+  const [clock, setClock] = useState(() => new Date())
+  useEffect(() => {
+    // Reavaliar os lembretes no início de cada minuto e ao voltar à aba.
+    const refresh = () => setClock(new Date())
+    const timer = window.setTimeout(refresh, 60000 - (Date.now() % 60000))
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [clock])
   const [day, setDay] = useState(initialDate || now)
   const [panel, open] = useState<Panel | null>(
     bookFor ? { kind: 'new', childId: bookFor } : null,
@@ -418,6 +433,8 @@ export default function Agenda({
   const byChild = new Map(children.map((c) => [c.id, c]))
   const byId = new Map(appointments.map((a) => [a.id, a]))
   const sessions = new Map(visits.map((v) => [v.appointmentId, v]))
+  const reminder = panel?.kind === 'reminder' ? byId.get(panel.id) : null
+  const reminderChild = reminder && byChild.get(reminder.childId)
   const replacements = new Map(
     appointments
       .filter((a) => a.replacementFor && reserved(a))
@@ -619,6 +636,18 @@ export default function Agenda({
                       <span className={'sch-status sch-' + a.status}>
                         {statusName[a.status]}
                       </span>
+                      {!session && canRemind(a, c, clock) && (
+                        <button
+                          type="button"
+                          className="sch-link sch-remind"
+                          aria-haspopup="dialog"
+                          aria-label={'Lembrete de ' + c.name + ' às ' + a.time}
+                          onClick={() => open({ kind: 'reminder', id: a.id })}
+                        >
+                          <Bell size={15} />
+                          Lembrete
+                        </button>
+                      )}
                       {session?.session.closed
                         ? 'Evolução finalizada'
                         : a.status === 'present'
@@ -776,6 +805,30 @@ export default function Agenda({
           submit={submit}
           close={close}
         />
+      )}
+      {panel?.kind === 'reminder' && (
+        <Dialog title="Lembrete de sessão" close={close}>
+          {reminder &&
+          reminderChild &&
+          !sessions.has(reminder.id) &&
+          canRemind(reminder, reminderChild, clock) ? (
+            <Reminder
+              key={reminder.id + reminder.date + reminder.time}
+              slot={reminder}
+              child={reminderChild}
+              close={close}
+            />
+          ) : (
+            <div className="sch-form">
+              <p className="sch-alert" role="alert">
+                Este horário não está mais disponível para lembrete.
+              </p>
+              <button className="sch-btn" type="button" onClick={close}>
+                Voltar à agenda
+              </button>
+            </div>
+          )}
+        </Dialog>
       )}
       {panel?.kind === 'status' && (
         <StatusForm

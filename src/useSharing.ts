@@ -9,7 +9,7 @@ export type Sharing = {
   ready: boolean
   problem: string
   getUrl: (id: string) => string | undefined
-  create: (visitId: string) => Promise<void>
+  create: (visitId: string, summary?: string) => Promise<void>
   revoke: (id: string) => Promise<void>
   refresh: () => Promise<void>
 }
@@ -104,7 +104,13 @@ export function useSharing(
         ? new URL('/familia#' + token, location.origin).href
         : undefined
     },
-    create: (visitId) => request('create', { visitId }),
+    create: (visitId, summary) =>
+      request(
+        'create',
+        summary === undefined
+          ? { visitId }
+          : { visitId, summary, summaryReviewed: true },
+      ),
     revoke: (id) => request('revoke', { id }),
     refresh: () => request('list'),
   }

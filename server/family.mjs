@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID } from 'node:crypto'
-import { forFamily } from '../src/domain.ts'
+import { sharedTask, validSummary } from '../src/portal.ts'
 import { canAttend } from '../src/registration.ts'
 import { ApiError, digest } from './access.mjs'
 
@@ -22,7 +22,13 @@ export async function listLinks(tx, owner) {
   }))
 }
 
-async function createLink(tx, owner, clinic, visitId, now) {
+async function createLink(
+  tx,
+  owner,
+  clinic,
+  { visitId, summary, summaryReviewed },
+  now,
+) {
   const visit = clinic.visits.find((v) => v.id === visitId)
   if (!visit) throw new ApiError(404, 'Sessão indisponível.')
   const child = clinic.children.find((c) => c.id === visit.childId)
@@ -31,7 +37,17 @@ async function createLink(tx, owner, clinic, visitId, now) {
   if (!canAttend(child))
     throw new ApiError(400, 'Reative a ficha para compartilhar a atividade.')
   const { days, activity } = visit.family
-  const task = forFamily(activity)
+  if (
+    summary !== undefined &&
+    (!visit.session.closed ||
+      summaryReviewed !== true ||
+      !validSummary(summary))
+  )
+    throw new ApiError(
+      400,
+      'Finalize a sessão e revise o resumo antes de compartilhar.',
+    )
+  const task = sharedTask(activity, summary)
   if (
     ![1, 3, 7, 14].includes(days) ||
     !Object.values(task).every((value) => value.trim())
@@ -86,7 +102,7 @@ export async function familyRequest(tx, owner, endpoint, body, clock) {
     )
   let issued
   if (create) {
-    issued = await createLink(tx, owner, clinic.payload, body.visitId, clock())
+    issued = await createLink(tx, owner, clinic.payload, body, clock())
   } else if (endpoint === 'family/revoke') {
     if (
       typeof body.id !== 'string' ||
@@ -139,6 +155,10 @@ export async function portalRequest(db, endpoint, body, clock) {
     const [row] = rows
     if (reply && !valid)
       throw new ApiError(400, 'Escreva um comentário com até 300 caracteres.')
-    return { ...row, task: forFamily(row.task), expires: Number(row.expires) }
+    return {
+      ...row,
+      task: sharedTask(row.task, row.task.summary),
+      expires: Number(row.expires),
+    }
   })
 }

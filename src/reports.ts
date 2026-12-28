@@ -1,11 +1,6 @@
-import {
-  primaryGuardian,
-  today,
-  uid,
-  type Clinic,
-  type Visit,
-} from './clinic.ts'
+import { primaryGuardian, today, uid, type Clinic } from './clinic.ts'
 import { total, type Counts } from './domain.ts'
+import { orderedVisits } from './progress.ts'
 import { orderByDate } from './scheduling.ts'
 
 export const recipients = ['Família', 'Escola', 'Médico'] as const
@@ -131,26 +126,7 @@ function includedVisits(data: Clinic, { childId, start, end }: Scope) {
   const inPeriod = (x: { childId: string; date: string }) =>
     x.childId === childId && x.date >= start && x.date <= end
   const slots = data.appointments.filter(inPeriod).sort(orderByDate)
-  const time = new Map(slots.map((a) => [a.id, a.time]))
-  const hour = new Intl.DateTimeFormat('pt-BR', {
-    timeZone: 'America/Sao_Paulo',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  })
-  // Uma correção posterior não altera o horário da primeira finalização.
-  const originalClose = (v: Visit) =>
-    v.session.versions[0]?.closed ?? v.session.closed!
-  const clock = (v: Visit) =>
-    time.get(v.appointmentId ?? '') ?? hour.format(originalClose(v))
-  const visits = data.visits
-    .filter((v) => inPeriod(v) && v.session.closed !== null)
-    .sort(
-      (a, b) =>
-        a.date.localeCompare(b.date) ||
-        clock(a).localeCompare(clock(b)) ||
-        originalClose(a) - originalClose(b),
-    )
+  const visits = orderedVisits(data.visits.filter(inPeriod), slots)
   return { visits, child, slots }
 }
 export function reportPeriod(data: Clinic, scope: Scope) {

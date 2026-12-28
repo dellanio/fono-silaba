@@ -9,8 +9,7 @@ import {
   MessageCircle,
   RefreshCw,
 } from 'lucide-react'
-import type { Activity } from './domain'
-import type { ActivityView } from './portal'
+import type { ActivityView, SharedTask } from './portal'
 import { api, RequestFailure } from './storage'
 import './family.css'
 
@@ -21,13 +20,19 @@ export const deadline = new Intl.DateTimeFormat('pt-BR', {
   minute: '2-digit',
   timeZone: 'America/Sao_Paulo',
 })
-export function Steps({ task }: { task: Activity }) {
+export function Steps({ task }: { task: SharedTask }) {
   const steps = task.instructions
     .split(/\n+/)
     .map((v) => v.trim())
     .filter(Boolean)
   return (
     <div className="family-steps">
+      {task.summary && (
+        <section className="family-summary">
+          <h2>Resumo da sessão</h2>
+          <p>{task.summary}</p>
+        </section>
+      )}
       <h2>{task.title.trim() || 'Título da atividade'}</h2>
       <p className="family-frequency">
         <Clock3 size={17} aria-hidden />

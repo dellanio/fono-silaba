@@ -1,13 +1,45 @@
 import type { Clinic, Visit } from './clinic.ts'
 import { forFamily, type Activity } from './domain.ts'
 
+export const summaryLimit = 700
+export type SharedTask = Activity & { summary?: string }
+
+export function validSummary(text: unknown): text is string {
+  return (
+    typeof text === 'string' &&
+    text.length <= summaryLimit &&
+    text.trim() !== '' &&
+    !text.includes('\0')
+  )
+}
+
+// O rascunho fica só no editor até a revisão. Não inferir resultados de
+// contagens nem aproveitar observações clínicas, histórico ou próximos passos.
+export function summaryDraft(visit: Visit): string | undefined {
+  if (!visit.session.closed) return
+  const { activity, guidance } = visit.session.note
+  const day = visit.date.split('-').reverse().join('/')
+  const lines = []
+  if (activity.trim())
+    lines.push('Atividade de ' + day + ' — ' + activity.trim())
+  if (guidance.trim()) lines.push('Para fazer em casa — ' + guidance.trim())
+  const draft = lines.join('\n\n')
+  return validSummary(draft) ? draft : ''
+}
+
+// O resumo precisa ser fornecido separadamente, nunca herdado da atividade.
+export function sharedTask(activity: Activity, summary?: string): SharedTask {
+  const task = forFamily(activity)
+  return validSummary(summary) ? { ...task, summary: summary.trim() } : task
+}
+
 export type FamilyLink = {
   id: string
   visitId: string
   childName: string
   professional: string
   profession: string
-  task: Activity
+  task: SharedTask
   created: number
   expires: number
   revoked: boolean
@@ -24,7 +56,7 @@ export function publicActivity(link: FamilyLink): ActivityView {
     childName,
     professional,
     profession,
-    task: forFamily(task),
+    task: sharedTask(task, task.summary),
     expires,
     confirmed: response !== null,
   }

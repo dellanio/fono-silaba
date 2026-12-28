@@ -1,5 +1,7 @@
 import { type Billing, allocate, validateBilling } from './billing.ts'
 import { type Report, validateReports } from './reports.ts'
+import { type ActivityTemplate, validateTemplates } from './activityLibrary.ts'
+import { validSummary } from './portal.ts'
 import type { FamilyState } from './Family'
 import { percent, total, type Activity } from './domain.ts'
 import { fresh, names, type Session } from './session.ts'
@@ -79,6 +81,7 @@ export type Appointment = {
 export type Clinic = {
   billing?: Billing
   reports?: Report[]
+  activityTemplates?: ActivityTemplate[]
   profile: Profile
   children: Child[]
   appointments: Appointment[]
@@ -403,7 +406,9 @@ function validateFamily(f: FamilyState) {
       (f.response === null || text(f.response, 300)) &&
       (f.shared === null
         ? f.expires === null
-        : activity(f.shared, true) && Number.isSafeInteger(f.expires)),
+        : activity(f.shared, true) &&
+          Number.isSafeInteger(f.expires) &&
+          (f.shared.summary === undefined || validSummary(f.shared.summary))),
   )
   requireThat(
     Array.isArray(f.previous) &&
@@ -489,6 +494,7 @@ export function validateClinic(d: Clinic, previous?: Clinic) {
         )),
     'Confira o perfil e o logotipo.',
   )
+  validateTemplates(d.activityTemplates)
   unique(d.children)
   unique(d.appointments)
   unique(d.visits)

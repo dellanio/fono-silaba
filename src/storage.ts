@@ -86,7 +86,7 @@ export function changesQueue(
   }
 }
 
-const key = 'fono.fern.preview.06'
+const key = 'fono.fern.preview.07'
 const conflictText =
   'Os dados foram alterados em outra aba. Salve uma cópia antes de recarregar.'
 export function portable() {

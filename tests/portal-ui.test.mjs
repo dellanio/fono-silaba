@@ -181,3 +181,55 @@ test('com servidor, a profissional vê o acesso vigente e o histórico mesmo dep
   assert.match(revoked, /Gerar link local/)
   assert.match(revoked, /Anotação privada/)
 })
+
+test('a tela da sessão separa os modelos, o rascunho e o resumo aprovado', async (t) => {
+  const vite = await createServer({
+    server: { middlewareMode: true, hmr: false, watch: null },
+    optimizeDeps: { noDiscovery: true, include: [] },
+    appType: 'custom',
+  })
+  t.after(() => vite.close())
+  const { default: VisitView } = await vite.ssrLoadModule('/src/Visit.tsx')
+  const { ActivityPage } = await vite.ssrLoadModule('/src/Portal.tsx')
+  const done = data.visits[1]
+  const screen = (visit) =>
+    renderToStaticMarkup(
+      createElement(VisitView, {
+        data,
+        visit,
+        familyFrom: 'child',
+        onSaveTemplates() {},
+      }),
+    )
+  const open = screen(visit)
+  assert.match(open, /Biblioteca de atividades/)
+  assert.doesNotMatch(open, /Incluir resumo/)
+  const finished = screen(done)
+  assert.match(finished, /Incluir resumo da sessão para a família/)
+  assert.doesNotMatch(
+    finished,
+    /checked=""|Histórias com figuras|Escolher uma figura/,
+  )
+  const task = { ...link.task, summary: 'Revisado <br> em família' }
+  const active = screen({
+    ...done,
+    family: {
+      ...done.family,
+      shared: task,
+      expires: link.expires,
+    },
+  })
+  assert.match(active, /Revisado &lt;br&gt; em família/)
+  assert.doesNotMatch(active, /Biblioteca de atividades|Incluir resumo/)
+  const page = renderToStaticMarkup(
+    createElement(ActivityPage, {
+      value: publicActivity({ ...link, task, response: null }),
+    }),
+  )
+  assert.match(page, /Resumo da sessão/)
+  assert.match(page, /Revisado &lt;br&gt; em família/)
+  assert.doesNotMatch(
+    page,
+    /Biblioteca de atividades|Histórias com figuras|Revisei/,
+  )
+})
