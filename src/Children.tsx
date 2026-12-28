@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import {
   Archive,
   ArchiveRestore,
@@ -18,7 +18,7 @@ import {
   Search,
   Trash2,
   UsersRound,
-  X,
+  NotebookTabs,
 } from 'lucide-react'
 import {
   age,
@@ -43,6 +43,8 @@ import { uncovered } from './billing'
 import { summary, total } from './domain'
 import { orderByDate } from './scheduling'
 import './children.css'
+import Editor from './RecordEditor'
+import { plansFor } from './carePlans'
 import GoalProgress from './GoalProgress'
 
 export type ChildrenProps = {
@@ -55,6 +57,7 @@ export type ChildrenProps = {
   start: (id: string) => void
   resume: (visitId: string) => void
   links?: FamilyLink[]
+  openPlan?: (id: string) => void
   openFamily?: (id: string) => void
   finance?: (id: string) => void
   reports?: (id: string) => void
@@ -234,121 +237,6 @@ type EditProps = {
   save: ChildrenProps['save']
 }
 
-// O dialog nativo mantém o foco no rascunho e impede trocar de ficha por engano.
-function Editor({
-  title,
-  action,
-  dirty,
-  children,
-  close,
-  submit,
-}: {
-  title: string
-  action?: string
-  dirty: boolean
-  children: ReactNode
-  close: () => void
-  submit?: () => void
-}) {
-  const ref = useRef<HTMLDialogElement>(null)
-  const [discard, ask] = useState(false)
-  const [error, setError] = useState('')
-  useEffect(() => {
-    const d = ref.current!
-    d.showModal()
-    return () => d.close()
-  }, [])
-  useEffect(() => {
-    if (!dirty) return
-    const warn = (e: BeforeUnloadEvent) => {
-      e.preventDefault()
-      e.returnValue = true
-    }
-    window.addEventListener('beforeunload', warn)
-    return () => window.removeEventListener('beforeunload', warn)
-  }, [dirty])
-  const cancel = () => (dirty ? ask(true) : close())
-  return (
-    <dialog
-      ref={ref}
-      className="kids-editor"
-      aria-labelledby="kids-title"
-      onCancel={(e) => {
-        e.preventDefault()
-        if (discard) ask(false)
-        else cancel()
-      }}
-    >
-      <form
-        autoComplete="off"
-        onChange={() => setError('')}
-        onSubmit={(e) => {
-          e.preventDefault()
-          if (discard) return
-          try {
-            submit?.()
-          } catch (err) {
-            setError(
-              err instanceof Error ? err.message : 'Confira os dados da ficha.',
-            )
-          }
-        }}
-      >
-        <div className="kids-line kids-head">
-          <h2 id="kids-title">{title}</h2>
-          <button
-            type="button"
-            className="kids-icon"
-            aria-label="Fechar"
-            onClick={cancel}
-          >
-            <X size={20} />
-          </button>
-        </div>
-        <div className="kids-fields" inert={discard}>
-          {children}
-        </div>
-        <div className="kids-foot">
-          {discard ? (
-            <>
-              <p role="alert">Descartar as alterações desta ficha?</p>
-              <div className="kids-group">
-                <button
-                  type="button"
-                  className="kids-btn kids-warn"
-                  onClick={close}
-                >
-                  Descartar
-                </button>
-                <button
-                  type="button"
-                  className="kids-btn kids-dark"
-                  onClick={() => ask(false)}
-                >
-                  Continuar editando
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              {error && <p role="alert">{error}</p>}
-              <div className="kids-group">
-                <button type="button" className="kids-btn" onClick={cancel}>
-                  {action ? 'Cancelar' : 'Fechar'}
-                </button>
-                {action && (
-                  <button className="kids-btn kids-dark" type="submit">
-                    <Check size={16} /> {action}
-                  </button>
-                )}
-              </div>
-            </>
-          )}
-        </div>
-      </form>
-    </dialog>
-  )
-}
 function Field({
   label,
   value,
@@ -993,6 +881,7 @@ function ChildRecord({
   start,
   resume,
   links = [],
+  openPlan,
   openFamily,
   finance,
   reports,
@@ -1020,6 +909,7 @@ function ChildRecord({
   const primary = primaryGuardian(child)
   const consented = !!child.consent && !!consenter
   const ready = attending && consented
+  const plan = plansFor(data, child.id)[0]
   const visits = data.visits
     .filter((v) => v.childId === child.id)
     .reverse()
@@ -1149,6 +1039,26 @@ function ChildRecord({
                 </button>
               )}
             </div>
+            {openPlan && (plan || (ready && active > 0)) && (
+              <button className="cp-entry" onClick={() => openPlan(child.id)}>
+                <NotebookTabs size={22} />
+                <span>
+                  <strong>Plano individual</strong>
+                  <small>
+                    {plan
+                      ? 'Versão ' +
+                        plan.version +
+                        ' · Revisão em ' +
+                        prettyDate(plan.reviewOn)
+                      : 'Defina estratégias para as metas ativas.'}
+                  </small>
+                </span>
+                <span>
+                  {plan ? 'Ver plano' : 'Criar plano'}{' '}
+                  <ChevronRight size={16} />
+                </span>
+              </button>
+            )}
             {!active && attending && (
               <p className="kids-help">
                 {child.goals.length

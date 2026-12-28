@@ -51,6 +51,7 @@ import {
   choiceLabel,
   remaining,
 } from './billing'
+import { plansFor } from './carePlans'
 import { total, percent, summary, type Entry } from './domain'
 import { labels, finish, revise, record, undo, type Session } from './session'
 import { Gauge, icons, Trend } from './graphs'
@@ -300,6 +301,19 @@ export default function VisitView({
     </div>
   )
   const activeTitle = names[a]
+  const plan =
+    !s.closed && !s.versions.length ? plansFor(data, child.id)[0] : undefined
+  const goalId = visit.goals[a].id
+  const activeGoal = child.goals.find(
+    (g) => g.id === goalId && g.status === 'active',
+  )
+  const strategy = plan?.goals.find(
+    (g) =>
+      g.goalId === goalId &&
+      g.name === activeTitle &&
+      g.name === activeGoal?.name &&
+      g.area === activeGoal.area,
+  )
   const filtered = [
     { label: child.name, run: () => open('patient') },
     ...names.map((name, i) => ({
@@ -495,6 +509,12 @@ export default function VisitView({
         )}
         {overlay === 'counts' && (
           <>
+            {strategy && (
+              <div className="cp-hint">
+                <strong>Estratégia do plano · Versão {plan?.version}</strong>
+                <p>{strategy.strategy}</p>
+              </div>
+            )}
             <p>{n} tentativas nesta meta</p>
             {labels.map((l, i) => (
               <div

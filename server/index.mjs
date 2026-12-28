@@ -1,6 +1,6 @@
 import { documentName } from '../src/filenames.ts'
 import { fonts } from './fonts.mjs'
-import { renderReceipt, renderReport, exportClinic } from '../src/documents.ts'
+import { renderDocument, exportClinic } from '../src/documents.ts'
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
@@ -119,7 +119,9 @@ export async function startLocal({
         if (req.method === 'GET' && !pathname.startsWith('/api/'))
           return await serve(pathname, res)
         const docRoute =
-          /^\/api\/documents\/(report|receipt)\/([\w-]{1,64})$/.exec(pathname)
+          /^\/api\/documents\/(report|receipt|care-plan)\/([\w-]{1,64})$/.exec(
+            pathname,
+          )
         if (req.method === 'GET' && (docRoute || pathname === '/api/export')) {
           // O recurso é procurado apenas no consultório da conta autenticada.
           const {
@@ -141,14 +143,14 @@ export async function startLocal({
             })
             return res.end(archive)
           }
-          const isReport = docRoute[1] === 'report'
-          const items = isReport ? data.reports : data.billing?.receipts
+          const items = {
+            report: data.reports,
+            receipt: data.billing?.receipts,
+            'care-plan': data.carePlans,
+          }[docRoute[1]]
           const record = items?.find((r) => r.id === docRoute[2])
           if (!record) throw new ApiError(404, 'Documento indisponível.')
-          const bytes = await (isReport ? renderReport : renderReceipt)(
-            record,
-            fonts,
-          )
+          const bytes = await renderDocument(record, fonts)
           res.writeHead(200, {
             'Content-Type': 'application/pdf',
             'Content-Disposition':

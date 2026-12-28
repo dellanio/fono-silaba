@@ -1,4 +1,5 @@
 import { type Billing, allocate, validateBilling } from './billing.ts'
+import { type CarePlan, validateCarePlans } from './carePlans.ts'
 import { type Report, validateReports } from './reports.ts'
 import { type ActivityTemplate, validateTemplates } from './activityLibrary.ts'
 import { validSummary } from './portal.ts'
@@ -83,6 +84,7 @@ export type Appointment = {
 export type Clinic = {
   billing?: Billing
   reports?: Report[]
+  carePlans?: CarePlan[]
   activityTemplates?: ActivityTemplate[]
   profile: Profile
   children: Child[]
@@ -399,6 +401,8 @@ const equal = (a: unknown, b: unknown): boolean => {
     )
   )
 }
+export { date as validClinicDate, equal as sameRecord }
+
 function validateFamily(f: FamilyState, child: Child) {
   const activity = (a: Activity, required: boolean) =>
     text(a.title, 90, required) &&
@@ -665,4 +669,5 @@ export function validateClinic(d: Clinic, previous?: Clinic) {
   )
   validateBilling(d, previous)
   validateReports(d, previous)
+  validateCarePlans(d, previous)
 }

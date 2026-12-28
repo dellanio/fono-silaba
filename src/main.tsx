@@ -40,24 +40,31 @@ import { Brand, SignIn, Settings } from './Account'
 import Children from './Children'
 import Agenda from './Agenda'
 import Today from './Today'
-import { pilot } from './fixtures'
+import CarePlanView from './CarePlanView'
+import type { OfficeDocument } from './filenames'
+import { pilotWithPlan } from './fixtures'
 import Finance from './Finance'
 import Reports from './Reports'
-import type { Report } from './reports'
-import type { Receipt } from './billing'
 import { downloadFile } from './download'
 import { Portal } from './Portal'
 import { useSharing } from './useSharing'
 import { applyTheme } from './themes.ts'
 import { ThemePicker } from './Themes.tsx'
 import './office.css'
+import './care-plans.css'
+import './plan-evidence.css'
 
 const demo =
   document.documentElement.dataset.preview === 'true' || import.meta.env.DEV
 type Page =
   | { name: 'today' }
   | { name: 'agenda'; date: string; bookFor: string | null }
-  | { name: 'children'; childId: string | null; create: boolean }
+  | {
+      name: 'children'
+      childId: string | null
+      create: boolean
+      plan?: boolean
+    }
   | { name: 'profile' }
   | { name: 'reports' | 'finance'; childId: string | null }
   | {
@@ -169,6 +176,8 @@ function Office({
   }
   const select = (id: string | null, create = false) =>
     go({ name: 'children', childId: id, create })
+  const openPlan = (childId: string) =>
+    go({ name: 'children', childId, create: false, plan: true })
   const home = () => go({ name: 'today' })
   const schedule = (date: string, bookFor: string | null = null) =>
     go({ name: 'agenda', date, bookFor })
@@ -182,7 +191,7 @@ function Office({
     busy || locked,
     lock,
   )
-  async function download(item?: Report | Receipt) {
+  async function download(item?: OfficeDocument) {
     if (busy || writer.pending) return
     setProducing(true)
     warn('')
@@ -339,7 +348,7 @@ function Office({
   ]
   const pending = status.pending > 0
   const restore = () => {
-    change(pilot(), true)
+    change(pilotWithPlan(), true)
     home()
   }
   return (
@@ -457,11 +466,12 @@ function Office({
                 data={data}
                 key={date}
                 select={select}
+                openPlan={openPlan}
                 agenda={schedule}
                 start={start}
                 resume={resume}
                 openFamily={(id) => resume(id, 'today')}
-                seed={() => change(pilot(data.profile))}
+                seed={() => change(pilotWithPlan(data.profile))}
               />
             )}
             {page.name === 'agenda' && (
@@ -475,12 +485,29 @@ function Office({
                 select={select}
               />
             )}
-            {page.name === 'children' && (
+            {page.name === 'children' && page.plan && page.childId && (
+              <CarePlanView
+                key={page.childId}
+                data={data}
+                child={child(page.childId)}
+                busy={busy}
+                back={() => select(page.childId)}
+                download={download}
+                save={(plan) =>
+                  change({
+                    ...data,
+                    carePlans: [...(data.carePlans ?? []), plan],
+                  })
+                }
+              />
+            )}
+            {page.name === 'children' && !page.plan && (
               <Children
                 key={(page.childId || '') + page.create}
                 data={data}
                 childId={page.childId}
                 create={page.create}
+                openPlan={openPlan}
                 select={select}
                 openFamily={(id) => resume(id, 'child')}
                 links={sharing?.links}

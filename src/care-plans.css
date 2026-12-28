@@ -1,0 +1,286 @@
+.cp-entry,
+.cp-entry > span:last-child,
+.cp-date,
+.cp-dates,
+.cp-history,
+.cp-guidance h3,
+.cp-child,
+.cp-message,
+.cp-kicker {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.cp-entry {
+  padding: 14px 16px;
+  width: 100%;
+  background: var(--surface-soft);
+  text-align: left;
+  border-radius: 16px;
+  margin-bottom: 8px;
+  gap: 14px;
+}
+.cp-entry > span:first-of-type {
+  flex: 1;
+  min-width: 0;
+}
+.cp-entry > span:last-child {
+  font-size: 14px;
+  font-weight: 650;
+  gap: 3px;
+}
+.cp-entry:hover {
+  background: var(--sage-panel-mid);
+}
+.cp-due button strong {
+  font-size: 13px;
+  font-weight: 650;
+  background: var(--surface-soft);
+  padding: 5px 10px;
+  border-radius: 12px;
+}
+.cp-due button strong.cp-attention {
+  background: var(--accent-warm-soft);
+}
+.cp-due button svg:first-child {
+  color: var(--sage-dark);
+}
+.cp-history {
+  font-size: 14px;
+  flex-wrap: wrap;
+}
+.cp-history select {
+  background: var(--surface);
+  padding: 9px 12px;
+  border-radius: 14px;
+  min-height: 44px;
+  border: 1px solid var(--field-border);
+  font-weight: 600;
+}
+.cp-message,
+.cp-note,
+.cp-hint {
+  padding: 14px 18px;
+  border-radius: 14px;
+  font-size: 15px;
+  background: var(--surface-soft);
+  overflow-wrap: anywhere;
+}
+.cp-note {
+  background: var(--accent-warm-soft);
+}
+.cp-hint p {
+  white-space: pre-line;
+}
+.cp-heading .kids-group {
+  flex-wrap: wrap;
+}
+.cp-view p,
+.cp-banner h2,
+.cp-strategies small {
+  white-space: pre-line;
+  line-height: 1.55;
+}
+.cp-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kids-space);
+  padding: var(--kids-space);
+  border-radius: 20px;
+  background: linear-gradient(120deg, var(--sage-panel-mid), var(--sage-light));
+}
+.cp-banner > div:first-child {
+  flex: 1 1 430px;
+  min-width: 0;
+}
+.cp-kicker {
+  font-size: 14px;
+  font-weight: 650;
+  margin-bottom: 9px;
+}
+.cp-banner h2 {
+  font-size: clamp(18px, 1.64vw, 23px);
+  font-weight: 550;
+  letter-spacing: -0.025em;
+  line-height: 1.45;
+  max-width: 62ch;
+  text-wrap: pretty;
+}
+.cp-date {
+  padding: 14px 21px;
+  background: var(--fog);
+  border-radius: 17px;
+  gap: 14px;
+}
+.cp-date span,
+.cp-date strong {
+  display: block;
+}
+.cp-date span {
+  font-size: 14px;
+  color: var(--ink-muted);
+}
+.cp-date strong {
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+.cp-view h3:not(.plan-evidence h3) {
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.cp-strategies ol {
+  list-style: none;
+}
+.cp-strategies li {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+.cp-strategies li + li,
+.cp-guidance div + div,
+.cp-guidance > small {
+  border-top: 1px solid var(--hairline);
+  margin-top: 18px;
+  padding-top: 18px;
+}
+.cp-strategies li > span,
+.cp-icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 37px;
+  height: 37px;
+  background: var(--petal);
+  border-radius: 50%;
+  font-weight: 650;
+}
+.cp-icon {
+  width: 58px;
+  height: 58px;
+  background: var(--surface-soft);
+}
+.cp-strategies li:nth-child(even) > span {
+  background: var(--accent-warm-soft);
+}
+.cp-strategies p,
+.cp-guidance p {
+  margin-top: 7px;
+  font-size: 15px;
+}
+.cp-info hr {
+  border: none;
+  border-bottom: 1px solid var(--hairline);
+  margin: 14px 0;
+}
+.cp-form {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+.cp-form > * {
+  min-width: 0;
+}
+.cp-child {
+  font-size: 15px;
+}
+.cp-option {
+  border: 1px solid var(--track);
+  padding: 9px 14px;
+  border-radius: 15px;
+}
+.cp-option small {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+.cp-option.cp-selected {
+  background: var(--app-bg);
+  border-color: var(--sage-dark);
+}
+.cp-option.cp-selected label + label {
+  margin: 12px 0 4px;
+}
+.cp-dates {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.cp-dates .kids-btn {
+  font-size: 14px;
+  padding-inline: 12px;
+}
+.cp-dates .kids-btn[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--surface);
+}
+.kids-editor .cp-confirm {
+  align-items: flex-start;
+  font-size: 15px;
+}
+.cp-confirm input {
+  margin-top: 2px;
+}
+@media (max-width: 600px) {
+  .cp-entry {
+    padding: 12px;
+    gap: 8px;
+  }
+  .cp-entry > svg {
+    display: none;
+  }
+  .cp-entry > span:last-child {
+    font-size: 13px;
+  }
+  .cp-heading .kids-group,
+  .cp-date,
+  .cp-history {
+    width: 100%;
+  }
+  .cp-heading .kids-btn {
+    padding-inline: 11px;
+    flex: 1 1 auto;
+  }
+  .cp-history select {
+    flex: 1;
+    min-width: 0;
+    font-size: 16px;
+  }
+  .cp-date {
+    padding: 12px 15px;
+  }
+  .cp-date > div {
+    display: flex;
+    gap: 2px 12px;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    flex: 1;
+  }
+  .cp-date strong {
+    font-size: 17px;
+  }
+  .cp-strategies li {
+    gap: 10px;
+  }
+  .cp-strategies li > span {
+    width: 29px;
+    height: 29px;
+    font-size: 14px;
+  }
+  .cp-child {
+    font-size: 14px;
+    gap: 6px;
+  }
+  .cp-dates .kids-btn {
+    font-size: 13px;
+    flex: auto;
+    padding-inline: 8px;
+  }
+  .cp-due button strong {
+    max-width: 46%;
+    text-align: center;
+  }
+}

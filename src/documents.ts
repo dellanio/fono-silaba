@@ -1,5 +1,10 @@
 import type { FamilyLink } from './portal.ts'
-import { documentName, receiptNumber } from './filenames.ts'
+import {
+  documentName,
+  receiptNumber,
+  type OfficeDocument,
+} from './filenames.ts'
+import type { CarePlan } from './carePlans.ts'
 import { PDFDocument, rgb, type PDFPage, type PDFFont, type RGB } from 'pdf-lib'
 import fontkit from '@pdf-lib/fontkit'
 import { strToU8, zipSync } from 'fflate'
@@ -71,7 +76,7 @@ async function layout(
   number: string,
   issued: string,
   fonts: Fonts,
-  edition?: { logo?: string; recipient: Report['recipient'] },
+  edition?: { logo?: string; recipient: Report['recipient'] } | 'care-plan',
 ) {
   const doc = await PDFDocument.create({ updateMetadata: false })
   doc.registerFontkit(fontkit)
@@ -79,8 +84,10 @@ async function layout(
   doc.setCreationDate(when)
   doc.setModificationDate(when)
   doc.setTitle(title + ' · Demonstração')
-  doc.setCreator(edition ? 'Fono infantil 0.6' : 'Fono infantil 0.4')
-  const image = edition?.logo ? await embedLogo(doc, edition.logo) : undefined
+  const plan = edition === 'care-plan'
+  doc.setCreator('Fono infantil ' + (plan ? '0.9' : edition ? '0.6' : '0.4'))
+  const image =
+    !plan && edition?.logo ? await embedLogo(doc, edition.logo) : undefined
   const [regular, bold] = await Promise.all([
     doc.embedFont(fonts.regular, {
       customName: 'ManropeRegular',
@@ -169,7 +176,9 @@ async function layout(
     text('DEMONSTRAÇÃO', R - 55.5, 34, 8.4, bold, rust, 'center')
     if (edition) {
       text(
-        'RELATÓRIO    /    ' + edition.recipient.toUpperCase(),
+        plan
+          ? 'FONOAUDIOLOGIA    /    PEI'
+          : 'RELATÓRIO    /    ' + edition.recipient.toUpperCase(),
         R - 125,
         34,
         8.6,
@@ -215,7 +224,11 @@ async function layout(
   }
   function author(a: Report['author']) {
     const lines = wrap(
-      a.profession + '  ·  CRFa ' + a.crfa + '  ·  ' + a.office,
+      (a.profession ? a.profession + '  ·  ' : '') +
+        'CRFa ' +
+        a.crfa +
+        '  ·  ' +
+        a.office,
       CW,
       9.8,
     )
@@ -800,6 +813,131 @@ export async function renderReceipt(r: Receipt, fonts: Fonts) {
   return p.finish()
 }
 
+// O plano guarda a identificação e as metas no dia do registro. A segunda via
+// usa apenas essa versão, mesmo que a ficha ou as metas já tenham mudado.
+export async function renderCarePlan(plan: CarePlan, fonts: Fonts) {
+  const p = await layout(
+    'Plano individual',
+    'Versão ' + plan.version,
+    plan.recordedOn,
+    fonts,
+    'care-plan',
+  )
+  const { text, box, rule, wrap, space, bold, regular } = p
+  const flat = (s: string) => s.replace(/\s+/g, ' ').trim()
+  const names = wrap(flat(plan.childName), CW - 167, 14, bold)
+  const schools = plan.schoolName
+    ? wrap(flat(plan.schoolName), CW - 167, 10)
+    : []
+  const height = Math.max(56, 23 + names.length * 18 + schools.length * 14)
+  box(L, p.y, CW, height)
+  let top = p.y + (height - names.length * 18 - schools.length * 14) / 2
+  for (const line of names) {
+    text(line, L + 14, top, 14, bold)
+    top += 18
+  }
+  for (const line of schools) {
+    text(line, L + 14, top + 2, 10, regular, soft)
+    top += 14
+  }
+  box(R - 140, p.y + 10, 0.8, height - 20, color(0xc4d3c2))
+  text(
+    'Próxima revisão',
+    R - 70,
+    p.y + height / 2 - 17,
+    9.5,
+    regular,
+    soft,
+    'center',
+  )
+  text(
+    prettyDate(plan.reviewOn),
+    R - 70,
+    p.y + height / 2 - 4,
+    13,
+    bold,
+    pine,
+    'center',
+  )
+  p.y += height + 14
+
+  // Mantém o rótulo junto das primeiras linhas e repete o contexto quando
+  // uma orientação ou um critério ocupa mais de uma página.
+  function block(label: string, value: string, goal?: number) {
+    if (!value.trim()) return
+    const x = goal ? L + 34 : L
+    const rows = wrap(value.trim().replace(/\r?\n\s*\n/g, '\n\n'), R - x, 10.5)
+    const step = 14.5
+    let i = 0
+    while (i < rows.length) {
+      const left = rows.length - i
+      space(19 + Math.min(left, 3) * step)
+      const heading = i
+        ? (goal ? 'Meta ' + goal + '  ·  ' : '') + label + '  ·  continuação'
+        : label
+      text(heading, x, p.y, goal ? 10 : 12.2, bold, pine)
+      p.y += goal ? 15 : 19
+      let take = Math.min(left, Math.floor((B - p.y) / step))
+      if (left - take === 1 && take > 2) take--
+      for (const row of rows.slice(i, i + take)) {
+        if (row) text(row, x, p.y, 10.5)
+        p.y += step
+      }
+      i += take
+    }
+    p.y += goal ? 6 : 12
+  }
+
+  block('Balanço da revisão', plan.reflection)
+  block('Prioridade do plano', plan.priority)
+  plan.goals.forEach((goal, i) => {
+    const title = wrap(flat(goal.name), CW - 34, 11.5, bold)
+    const area = wrap(flat(goal.area), CW - 34, 9.5)
+    space(84 + title.length * 16 + area.length * 13)
+    rule(p.y)
+    p.y += 9
+    const number = String(i + 1).padStart(2, '0')
+    box(L, p.y, 25, 23)
+    text(
+      number,
+      L + 12.5,
+      p.y + 4,
+      Math.min(10, 21 / bold.widthOfTextAtSize(number, 1)),
+      bold,
+      pine,
+      'center',
+    )
+    for (const row of title) {
+      text(row, L + 34, p.y, 11.5, bold)
+      p.y += 16
+    }
+    for (const row of area) {
+      text(row, L + 34, p.y, 9.5, regular, soft)
+      p.y += 13
+    }
+    p.y += 5
+    block('Estratégia', goal.strategy, i + 1)
+    block('Critério', goal.criterion, i + 1)
+    p.y += 5
+  })
+
+  block('Para a família', plan.family)
+  block('Para a escola', plan.school)
+  p.author({
+    name: flat(plan.professional),
+    profession: '',
+    crfa: flat(plan.crfa),
+    office: flat(plan.office),
+  })
+  return p.finish()
+}
+
+export function renderDocument(item: OfficeDocument, fonts: Fonts) {
+  if ('number' in item) return renderReceipt(item, fonts)
+  if ('recordedOn' in item) return renderCarePlan(item, fonts)
+  return renderReport(item, fonts)
+}
+
 export async function exportClinic(
   d: Clinic,
   fonts: Fonts,
@@ -815,6 +953,9 @@ export async function exportClinic(
       r,
       fonts,
     )
+  for (const [i, plan] of (d.carePlans ?? []).entries())
+    parts['planos/' + (i + 1) + '_' + documentName(plan)] =
+      await renderCarePlan(plan, fonts)
   for (const r of ledger(d).receipts)
     parts['recibos/' + documentName(r)] = await renderReceipt(r, fonts)
   return zipSync(parts, { level: 1 })

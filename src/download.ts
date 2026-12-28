@@ -1,20 +1,15 @@
 import { type Clinic, today } from './clinic'
-import type { Report } from './reports'
-import type { Receipt } from './billing'
 import { RequestFailure } from './storage'
-import { documentName } from './filenames'
+import { documentKind, documentName, type OfficeDocument } from './filenames'
 export async function downloadFile(
   data: Clinic,
   revision: number | null,
-  item?: Receipt | Report,
+  item?: OfficeDocument,
 ) {
   let blob: Blob
   if (revision !== null) {
     const path = item
-      ? 'documents/' +
-        ('number' in item ? 'receipt' : 'report') +
-        '/' +
-        encodeURIComponent(item.id)
+      ? 'documents/' + documentKind(item) + '/' + encodeURIComponent(item.id)
       : 'export'
     const res = await fetch('/api/' + path, {
       headers: { 'X-Fono-Revision': String(revision) },

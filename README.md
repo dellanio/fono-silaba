@@ -1,16 +1,25 @@
-# Fono infantil • Piloto local 0.8
+# Fono infantil • Piloto local 0.9
 
-O sistema reúne agenda, ficha, sessão, relatórios de evolução, atividades para casa e financeiro para fonoaudiólogos infantis autônomos. O painel segue o [Fern Vitals](https://templates.dellanio.com/?t=fern-vitals) e mantém o modelo A, com as metas na mesma lista. O nome é provisório. Use somente casos fictícios.
+O sistema reúne agenda, ficha, plano individual, sessão, relatórios de evolução, atividades para casa e financeiro para fonoaudiólogos infantis autônomos. O painel segue o [Fern Vitals](https://templates.dellanio.com/?t=fern-vitals) e mantém o modelo A, com as metas na mesma lista. O nome é provisório. Use somente casos fictícios.
 
 ## Experimentar sem instalação
 
-No repositório, use `npm ci` e `npm run build` para gerar a prévia na pasta `dist/`. No pacote pronto, abra `Fono_Infantil_0.8.html` diretamente no navegador. Se o visualizador de arquivos bloquear a interação, baixe o HTML e use um navegador atualizado. Esta prévia funciona sem instalar nada. Não pede conta. As alterações ficam nesse navegador se ele permitir o armazenamento local. Uma cópia nova do HTML não leva as alterações com ela.
+No repositório, use `npm ci` e `npm run build` para gerar a prévia na pasta `dist/`. No pacote pronto, abra `Fono_Infantil_0.9.html` diretamente no navegador. Se o visualizador de arquivos bloquear a interação, baixe o HTML e use um navegador atualizado. Esta prévia funciona sem instalar nada. Não pede conta. As alterações ficam nesse navegador se ele permitir o armazenamento local. Uma cópia nova do HTML não leva as alterações com ela.
 
 ### Escolher o tema
 
 Clique no ícone de paleta ao lado do avatar ou abra **Meu consultório → Aparência**. Escolha **Jardim de menta**, **Céu de lavanda** ou **Sol de pêssego**. A preferência fica no navegador. As cores dos documentos emitidos permanecem as mesmas.
 
-### Novidades da versão 0.8
+### Novidades da versão 0.9
+
+1. Em **Hoje → Revisões de planos → Lia Martins**, acompanhe as tentativas por meta nas oito sessões finalizadas da prévia HTML. Compare os acertos sem apoio da primeira e da última sessão. O painel avisa sobre revisões com sete dias de antecedência e mantém as atrasadas em destaque.
+2. Escolha **Revisar plano**, escreva o balanço, ajuste as estratégias e defina a próxima data. Marque a conferência e registre a nova versão. Abra o **Histórico** para consultar uma versão anterior e use **Baixar PDF** para guardar a via selecionada.
+3. Em **Crianças → Caio Ramos → Criar plano**, defina a prioridade, selecione metas ativas e descreva uma estratégia para cada uma. As orientações à família e à escola entram no PDF se preenchidas. Ficam fora do portal da família.
+4. Na sessão em aberto de Lia, use **Detalhes da meta** para consultar a estratégia de **Nomear objetos**. A lista de metas da sessão permanece completa.
+
+Consulte o [roteiro da 0.9 e as regras do plano individual](docs/superpowers/plans/2026-12-28-plano-individual.md). A conta local com login registra o plano de demonstração na data de inclusão do exemplo.
+
+### Atividades e acessos da versão 0.8
 
 - **Atividades com material de apoio.** Em **Crianças → Lia Martins → Sessões**, abra **Atividade para casa** de uma sessão finalizada. Escolha **Biblioteca de atividades → Caça às cores** para experimentar a cartela ilustrada. Tanto o modelo próprio quanto a atividade individual podem levar uma imagem com descrição e uma orientação em áudio da profissional.
 - **Gravação opcional.** Em navegadores compatíveis, **Gravar voz** permite registrar até 20 segundos após autorizar o microfone. Ouça e confirme o anexo. Também é possível carregar um arquivo de até 220 KiB. Use apenas ilustrações e a voz da profissional. Não use dados, fotos ou gravações de crianças.
@@ -53,10 +62,10 @@ O relatório para a escola omite o nascimento. Todos os modelos trazem o nome da
 ### Relatórios, cobranças e recibos
 
 1. Antes de concluir a sessão de hoje, abra **Relatórios** e mantenha Lia Martins, **Família** e o período de 90 dias. Confira as oito sessões e as 153 tentativas. Em **Nomear objetos**, 31 acertos sem apoio em 69 tentativas resultam em 45%. A primeira sessão teve 22% e a última, 63%. As faltas aparecem separadamente.
-2. Edite a conclusão, marque a revisão e selecione **Emitir versão 1**. Use **Baixar PDF** para obter a via emitida. **Revisar** prepara outra versão. A sequência vale para a mesma criança, período e destinatário. Use `npm run exemplos` para gerar as três amostras de relatório e um recibo em `dist/exemplos/`.
+2. Edite a conclusão, marque a revisão e selecione **Emitir versão 1**. Use **Baixar PDF** para obter a via emitida. **Revisar** prepara outra versão. A sequência vale para a mesma criança, período e destinatário. Use `npm run exemplos` para gerar as três amostras de relatório, um plano individual e um recibo em `dist/exemplos/`.
 3. Em **Financeiro**, observe o pacote de dez sessões. Oito já foram utilizadas. Dos R$ 1.200,00 contratados, R$ 600,00 foram recebidos. **Recibo 0001 · PDF** baixa a via desse pagamento parcial. Para simular a quitação, escolha **Registrar pagamento**, mantenha R$ 600,00 e clique em **Registrar e emitir recibo**. O valor a receber cai para zero e o recibo 0002 fica disponível.
 4. Em **Nova cobrança**, escolha avulso, pacote ou mensalidade. A data de cada sessão deve estar dentro do período contratado. A mensalidade tem quantidade definida e exige data final. O número da cobrança diferencia pacotes parecidos. Confira os valores e vínculos antes de confirmar, pois o piloto ainda não faz estorno.
-5. Em **Meu consultório** (avatar no topo ou **Perfil** no computador), escolha **Exportar dados e PDFs**. O ZIP inclui `consultorio.json` com os dados da conta, relatórios e recibos emitidos. Na versão com servidor, quando há compartilhamentos, o ZIP traz também `familia.json` com o histórico e os retornos, sem as chaves dos links. Guarde a cópia em local privado. As credenciais de acesso ficam fora da exportação. A cópia serve para consulta e ainda não pode ser reimportada.
+5. Em **Meu consultório** (avatar no topo ou **Perfil** no computador), escolha **Exportar dados e PDFs**. O ZIP inclui `consultorio.json` com os dados da conta e os PDFs das versões de planos, relatórios e recibos. Na versão com servidor, quando há compartilhamentos, o ZIP traz também `familia.json` com o histórico e os retornos, sem as chaves dos links. Guarde a cópia em local privado. As credenciais de acesso ficam fora da exportação. A cópia serve para consulta e ainda não pode ser reimportada.
 
 ### Sessão, família e agenda
 
@@ -66,7 +75,7 @@ O relatório para a escola omite o nascimento. Todos os modelos trazem o nome da
 4. Em **Atividade para casa**, escolha o responsável, revise e gere o acesso de teste e use **Ver como família**. A confirmação **Fizemos** e o comentário aparecem na ficha. Nenhuma mensagem é enviada, e o acesso não abre em outro dispositivo.
 5. No exemplo de Bento Costa, entre na ficha e observe que **Iniciar sessão** está indisponível. Preencha **Registrar consentimento** com dados de teste e salve. Agora é possível iniciar o atendimento.
 6. Em **Agenda**, escolha **Presença** para Caio Ramos. Selecione **Falta justificada** e salve. Use **Agendar reposição** e escolha um horário posterior livre. O horário original só passa a **Reposta** quando a reposição recebe presença manual ou sua evolução é finalizada. A presença manual deixa a evolução pendente.
-7. Para repetir o roteiro na prévia, use **Meu consultório → Restaurar exemplo**. A confirmação substitui as alterações locais da prévia 0.8.
+7. Para repetir o roteiro na prévia, use **Meu consultório → Restaurar exemplo**. A confirmação substitui as alterações locais da prévia 0.9.
 
 ## Testar o consultório com login
 
@@ -99,12 +108,13 @@ Consulte o [guia de backup e restauração](docs/backup-local.md). O backup de t
 
 ## Limites do piloto
 
-O servidor fica no computador local e usa PostgreSQL incorporado por PGlite. O banco é separado por conta, com uma linha de dados por consultório. Há um limite de 4 MiB por pedido de salvamento, incluindo a ficha, o histórico, os anexos, os modelos e o logotipo. Se o navegador não puder salvar, aparecerá **Só nesta aba**. Exporte os dados antes de fechar. O servidor local não fornece hospedagem, verificação de e-mail, recuperação de senha nem backup gerenciado. O navegador pode excluir os dados da prévia. A prévia 0.8 usa armazenamento próprio e não importa as alterações de prévias anteriores. Faça uma cópia com o servidor parado antes de abrir um banco anterior na nova versão. Evoluções finalizadas sem cobrança aparecem como pendências para vinculação manual.
+O servidor fica no computador local e usa PostgreSQL incorporado por PGlite. O banco é separado por conta, com uma linha de dados por consultório. Há um limite de 4 MiB por pedido de salvamento, incluindo a ficha, o histórico, os anexos, os modelos e o logotipo. Se o navegador não puder salvar, aparecerá **Só nesta aba**. Exporte os dados antes de fechar. O servidor local não fornece hospedagem, verificação de e-mail, recuperação de senha nem backup gerenciado. O navegador pode excluir os dados da prévia. A prévia 0.9 usa armazenamento próprio e não importa as alterações de prévias anteriores. Faça uma cópia com o servidor parado antes de abrir um banco anterior na nova versão. Evoluções finalizadas sem cobrança aparecem como pendências para vinculação manual.
 
 Não use dados de pacientes. O consentimento é simulado. O portal do servidor aceita acessos locais. A prévia HTML simula o portal no próprio navegador. Não há endereço público. O lembrete da agenda pode abrir o WhatsApp sob comando da profissional. Ele não inclui o link local da atividade. Os documentos são demonstrativos, sem valor clínico ou fiscal. Não há pagamento real, assinatura eletrônica, emissão fiscal ou envio automático. Os PDFs usam fontes locais com caracteres latinos. Caracteres ausentes, como alguns emojis, aparecem como ponto de interrogação.
 
 ## Referências
 
+- [Plano individual e revisões](docs/superpowers/plans/2026-12-28-plano-individual.md)
 - [Temas, contraste e navegação](docs/temas.md)
 - [Evolução, atividades, resumo e lembretes](docs/superpowers/plans/2026-12-28-evolucao-atividades.md)
 - [Cadastro e relatórios](docs/superpowers/plans/2026-12-27-cadastro-relatorios.md)

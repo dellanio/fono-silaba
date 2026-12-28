@@ -1,12 +1,16 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fonts } from '../server/fonts.mjs'
-import { pilot, sampleDocuments } from '../src/fixtures.ts'
+import { pilotWithPlan, sampleDocuments } from '../src/fixtures.ts'
 import { makeReport, reportChoices } from '../src/reports.ts'
-import { renderReport, renderReceipt } from '../src/documents.ts'
+import {
+  renderReport,
+  renderReceipt,
+  renderCarePlan,
+} from '../src/documents.ts'
 
 const output = process.argv[2] || 'dist/exemplos'
-const clinic = pilot()
+const clinic = pilotWithPlan()
 const { report, receipt } = sampleDocuments(clinic)
 const scope = { childId: report.childId, start: report.start, end: report.end }
 const examples = [
@@ -70,4 +74,9 @@ for (const { filename, recipient, conclusion, options, fields } of examples) {
 await writeFile(
   path.join(output, 'Recibo_Exemplo.pdf'),
   await renderReceipt(receipt, fonts),
+)
+
+await writeFile(
+  path.join(output, 'Plano_Individual_0.9.pdf'),
+  await renderCarePlan(clinic.carePlans[0], fonts),
 )

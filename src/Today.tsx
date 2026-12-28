@@ -1,3 +1,4 @@
+import { upcomingReviews } from './carePlans'
 import GardenArt from './GardenArt'
 import {
   ArrowRight,
@@ -7,6 +8,7 @@ import {
   ChevronRight,
   CircleAlert,
   FilePenLine,
+  NotebookTabs,
   Home,
   Plus,
   UserRoundPlus,
@@ -147,6 +149,7 @@ type Props = {
   start: (id: string, slot: string) => void
   resume: (id: string) => void
   seed: () => void
+  openPlan?: (id: string) => void
   openFamily?: (id: string) => void
 }
 export default function Today({
@@ -156,6 +159,7 @@ export default function Today({
   start,
   resume,
   seed,
+  openPlan,
   openFamily,
 }: Props) {
   const now = today()
@@ -171,6 +175,7 @@ export default function Today({
   const pending = appointments.filter(
     (a) => a.status === 'present' && !bySlot(a.id),
   )
+  const reviews = upcomingReviews(data, now)
   const waiting = children.filter((c) => canAttend(c) && !c.consent)
   const issues =
     waiting.length +
@@ -355,6 +360,43 @@ export default function Today({
               </button>
             )}
           </section>
+          {openPlan && reviews.length > 0 && date === now && (
+            <section className="co-pending cp-due">
+              <h2>
+                Revisões de planos <span>{reviews.length}</span>
+              </h2>
+              {reviews.map((plan) => {
+                const name = child(plan.childId).name
+                const label =
+                  plan.reviewOn === now
+                    ? 'Hoje'
+                    : plan.reviewOn < now
+                      ? 'Em atraso · ' + prettyDate(plan.reviewOn)
+                      : prettyDate(plan.reviewOn)
+                return (
+                  <button
+                    key={plan.id}
+                    onClick={() => openPlan(plan.childId)}
+                    aria-label={
+                      'Abrir plano de ' +
+                      name +
+                      ' · Revisão ' +
+                      label.toLowerCase()
+                    }
+                  >
+                    <NotebookTabs size={19} />
+                    <span>{name}</span>
+                    <strong
+                      className={plan.reviewOn <= now ? 'cp-attention' : ''}
+                    >
+                      {label}
+                    </strong>
+                    <ChevronRight size={18} />
+                  </button>
+                )
+              })}
+            </section>
+          )}
           {issues > 0 && (
             <section className="co-pending">
               <h2>

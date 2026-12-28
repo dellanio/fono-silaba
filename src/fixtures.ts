@@ -7,6 +7,7 @@ import {
   type Profile,
   type Clinic,
 } from './clinic.ts'
+import { makeCarePlan } from './carePlans.ts'
 import { finish } from './session.ts'
 import { addPlan, issueReceipt, ledger, pay } from './billing.ts'
 import { makeReport } from './reports.ts'
@@ -112,6 +113,42 @@ export function pilot(profile?: Profile): Clinic {
   }
   return d
 }
+// No HTML, o ciclo acompanha as oito sessões de demonstração. Na conta, a
+// inclusão é uma gravação nova e segue a data de registro do servidor.
+export function pilotWithPlan(profile?: Profile): Clinic {
+  const data = pilot(profile)
+  const child = data.children[0]
+  const day = today()
+  const plan = makeCarePlan(
+    data,
+    {
+      childId: child.id,
+      reviewOn: addDays(day, 3),
+      priority:
+        'Ajudar Lia a contar uma cena do dia usando os nomes dos objetos e frases curtas.',
+      goals: [
+        {
+          goalId: child.goals[0].id,
+          strategy:
+            'Lia escolhe uma figura da história e diz o nome do objeto antes de virar a página.',
+        },
+        {
+          goalId: child.goals[1].id,
+          strategy:
+            'Organizar duas cenas em sequência e convidar Lia a contar o que aconteceu em cada uma.',
+        },
+      ],
+      family:
+        'Na volta da escola, escolham um momento do dia para contar um ao outro.',
+      school:
+        'Na roda de histórias, reservar a vez de Lia para escolher e descrever uma figura.',
+      reflection: '',
+    },
+    profile ? day : addDays(day, -56),
+  )
+  return { ...data, carePlans: [plan] }
+}
+
 export function sampleDocuments(d = pilot()) {
   const end = today()
   const report = makeReport(d, {

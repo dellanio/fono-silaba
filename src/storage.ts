@@ -1,6 +1,6 @@
 import { type Clinic, uid, validateClinic } from './clinic.ts'
 
-import { pilot } from './fixtures.ts'
+import { pilotWithPlan } from './fixtures.ts'
 export type Account = { email: string; data: Clinic; revision: number }
 export type Operation = { data: Clinic; opId: string; revision: number }
 export type Status = { pending: number; error: string; conflict: boolean }
@@ -86,12 +86,12 @@ export function changesQueue(
   }
 }
 
-const key = 'fono.fern.preview.08'
+const key = 'fono.fern.preview.09'
 const conflictText =
   'Os dados foram alterados em outra aba. Salve uma cópia antes de recarregar.'
 export function portable() {
   let expected: string | null = null
-  let data = pilot()
+  let data = pilotWithPlan()
   let available = true
   try {
     expected = localStorage.getItem(key)
@@ -126,7 +126,7 @@ export function portable() {
   }
 }
 
-// Antecipar um anexo que encheria a fila de gravações. Reservar espaço para
+// Antecipar anexos e versões que encheriam a fila de gravações. Reservar espaço para
 // edições, respostas e o envelope da operação no limite de 4 MiB do piloto.
 function mediaSize(data: Clinic) {
   let bytes = 0
@@ -140,13 +140,17 @@ function mediaSize(data: Clinic) {
   return bytes
 }
 export function checkMediaSpace(before: Clinic, after: Clinic) {
-  if (mediaSize(after) <= mediaSize(before)) return
+  const addedPlan =
+    (after.carePlans?.length ?? 0) > (before.carePlans?.length ?? 0)
+  if (!addedPlan && mediaSize(after) <= mediaSize(before)) return
   if (
     new TextEncoder().encode(JSON.stringify(after)).length >
     4 * 1024 * 1024 - 65536
   ) {
     throw Error(
-      'O anexo excede o espaço disponível no piloto. Use um arquivo menor ou remova anexos de modelos sem uso.',
+      addedPlan
+        ? 'O plano excede o espaço disponível no piloto. Reduza o texto ou remova anexos de modelos sem uso.'
+        : 'O anexo excede o espaço disponível no piloto. Use um arquivo menor ou remova anexos de modelos sem uso.',
     )
   }
 }

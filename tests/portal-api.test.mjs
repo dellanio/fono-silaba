@@ -8,7 +8,15 @@ import { join } from 'node:path'
 import { strFromU8, unzipSync } from 'fflate'
 import { startLocal } from '../server/index.mjs'
 import { asOwner } from '../server/database.mjs'
-import { example, openVisit, updateVisit } from '../src/clinic.ts'
+import { documentName } from '../src/filenames.ts'
+import { makeCarePlan } from '../src/carePlans.ts'
+import {
+  example,
+  openVisit,
+  updateVisit,
+  addDays,
+  today,
+} from '../src/clinic.ts'
 
 const day = 86_400_000
 const digest = (token) => createHash('sha256').update(token).digest('hex')
@@ -75,6 +83,18 @@ test('portal da família com dois consultórios e acesso sem login', async (t) =
     let { cookie, revision } = initial
     const data = example(initial.data.profile)
     const visit = data.visits[0]
+    if (tag === 'a')
+      data.carePlans = [
+        makeCarePlan(data, {
+          childId: visit.childId,
+          reviewOn: addDays(today(), 30),
+          priority: 'Prioridade do PEI',
+          goals: [{ goalId: visit.goals[0].id, strategy: 'Estratégia do PEI' }],
+          family: 'Família no PEI',
+          school: 'Escola no PEI',
+          reflection: '',
+        }),
+      ]
     visit.session.note.observation = 'Nota exclusiva da profissional'
     data.children[0].history = { speech: 'Histórico privado' }
     // As contas podem ter o mesmo identificador de visita sem compartilhar vínculos.
@@ -391,7 +411,11 @@ test('portal da família com dois consultórios e acesso sem login', async (t) =
         assert.deepEqual(Object.keys(files).sort(), [
           'consultorio.json',
           'familia.json',
+          ...(owner === a
+            ? ['planos/1_' + documentName(a.data.carePlans[0])]
+            : []),
         ])
+        assert.doesNotMatch(strFromU8(files['familia.json']), /carePlans|PEI/)
         assert.deepEqual(JSON.parse(strFromU8(files['familia.json'])), {
           links: await owner.list(),
         })
@@ -569,7 +593,7 @@ test('portal da família com dois consultórios e acesso sem login', async (t) =
       assert.deepEqual(page.task, { ...activity, summary: approved.summary })
       assert.doesNotMatch(
         JSON.stringify(page),
-        /Modelo privado|Rascunho|Nota exclusiva|Histórico privado/,
+        /Modelo privado|Rascunho|Nota exclusiva|Histórico privado|PEI|carePlans/,
       )
       a.data.activityTemplates[0].title = 'Outro modelo'
       activity.title = 'Nova versão'
