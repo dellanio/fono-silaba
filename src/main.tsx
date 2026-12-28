@@ -47,6 +47,8 @@ import type { Receipt } from './billing'
 import { downloadFile } from './download'
 import { Portal } from './Portal'
 import { useSharing } from './useSharing'
+import { applyTheme } from './themes.ts'
+import { ThemePicker } from './Themes.tsx'
 import './office.css'
 
 const demo =
@@ -421,6 +423,7 @@ function Office({
                 )}
                 {producing ? 'Gerando arquivo…' : saveText}
               </span>
+              <ThemePicker compact />
               <button
                 className="who"
                 onClick={profile}
@@ -573,6 +576,7 @@ function App() {
   if (!demo && !account) return <SignIn enter={switchAccount} />
   return <Office account={account} exit={() => switchAccount(null)} />
 }
+applyTheme()
 const root = createRoot(document.getElementById('root')!)
 // Nunca inicializar o consultório ou consultar a conta na página da família.
 if (!demo && location.pathname === '/familia') {

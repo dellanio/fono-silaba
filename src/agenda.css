@@ -107,7 +107,7 @@
   min-width: 0;
   border: 1px solid transparent;
   border-radius: 17px;
-  background: #ecefe9;
+  background: var(--surface-soft);
   color: var(--ink-muted);
   font-size: 14px;
   gap: 3px;
@@ -140,7 +140,7 @@
 .sch-form input,
 .sch-form select {
   background: #fff;
-  border: 1px solid #abb7aa;
+  border: 1px solid var(--field-border);
   border-radius: 12px;
   display: block;
   font-size: 16px;
@@ -226,7 +226,7 @@
 .sch-missed,
 .sch-justified {
   background: var(--accent-warm-soft);
-  color: #73391f;
+  color: var(--danger-ink);
 }
 .sch-present,
 .sch-replaced {
@@ -260,7 +260,7 @@
   gap: var(--sch-gap);
 }
 .sch-summary {
-  background: linear-gradient(160deg, #9bb39c, var(--sage-light));
+  background: var(--panel);
   border-radius: 20px;
   font-size: 14px;
 }
@@ -273,7 +273,7 @@
   gap: 17px;
   padding: 24px 0;
   margin-bottom: 18px;
-  border-bottom: 1px solid #1d212026;
+  border-bottom: 1px solid var(--track);
 }
 .sch-values strong {
   display: block;
@@ -310,7 +310,7 @@
   overscroll-behavior: contain;
 }
 .sch-dialog::backdrop {
-  background: #1a281f61;
+  background: var(--veil);
   backdrop-filter: blur(4px);
 }
 .sch-form {
@@ -348,7 +348,7 @@
   min-height: 48px;
 }
 .sch-alert {
-  color: #683720;
+  color: var(--danger-ink);
   background: var(--accent-warm-soft);
   border-radius: 12px;
   padding: 12px;

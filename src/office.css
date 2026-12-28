@@ -124,7 +124,7 @@
   font-size: 14px;
   min-height: 44px;
   padding-inline: 7px;
-  color: #344e39;
+  color: var(--ink);
   gap: 6px;
   justify-content: center;
   border-radius: 20px;
@@ -171,7 +171,7 @@
   color: var(--surface);
 }
 .co-days button[aria-pressed='true'] i {
-  background: #f6b69d;
+  background: var(--accent-warm-soft);
 }
 .co-slot {
   display: grid;
@@ -213,12 +213,12 @@
   font-size: 15px;
 }
 .co-slot:nth-child(even) .avatar {
-  background: #dee4d9;
+  background: var(--petal);
 }
 .co-state,
 .co-running {
-  background: #e6ebe3;
-  color: #354a39;
+  background: var(--surface-soft);
+  color: var(--ink);
   border-radius: 18px;
   font-size: 12px;
   line-height: 1.35;
@@ -227,14 +227,14 @@
   justify-self: start;
 }
 .co-state.underway {
-  background: #cfddcb;
-  color: #253e27;
+  background: var(--sage-panel-mid);
+  color: var(--ink);
 }
 .co-state.attention,
 .co-info,
 .co-error {
   background: var(--accent-warm-soft);
-  color: #67341f;
+  color: var(--danger-ink);
 }
 .co-info,
 .co-error {
@@ -271,13 +271,13 @@
   flex: 1;
 }
 .co-pending button svg:first-child {
-  color: #99543c;
+  color: var(--danger-ink);
 }
 .co-focus {
-  background: linear-gradient(171deg, #8ba28b, #a6b9a4 55%, #c3d0be);
+  background: var(--panel);
   border-radius: 22px;
   padding: clamp(18px, 2vw, 28px);
-  color: #15241a;
+  color: var(--ink);
 }
 .co-focus h2 {
   margin: 18px 0 4px;
@@ -286,20 +286,20 @@
 }
 .co-focus p {
   font-size: 15px;
-  color: #1c3022;
+  color: var(--ink);
 }
 .co-focus .circle {
   background: #ffffff50;
 }
 .co-running {
-  background: #eff4e9c7;
+  background: var(--fog);
   padding: 7px 12px;
 }
 .co-running i {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #506a4f;
+  background: var(--sage-dark);
 }
 .co-meter {
   width: min(100%, 230px, 27vh);
@@ -312,8 +312,8 @@
   border-radius: 50%;
   background: radial-gradient(
     closest-side,
-    #ebf0e5ac,
-    #d6dfcf5e 78%,
+    var(--fog),
+    #ffffff35 78%,
     transparent 79%
   );
 }
@@ -352,7 +352,7 @@
   flex: 1;
 }
 .co-summary div + div {
-  border-left: 1px solid #33483942;
+  border-left: 1px solid var(--track);
 }
 .co-summary b {
   display: block;
@@ -438,7 +438,7 @@
   min-height: 50px;
   min-width: 0;
   width: 100%;
-  border: 1px solid #849583;
+  border: 1px solid var(--field-border);
   background: #fff;
   border-radius: 14px;
   font-size: 18px;
@@ -532,7 +532,7 @@
   display: block;
   text-align: center;
   padding: 28px 0;
-  color: #14291a;
+  color: var(--ink);
 }
 @media (min-width: 1060px) {
   .app-shell.tall-session {
@@ -823,19 +823,191 @@
   width: 100%;
   margin-top: 7px;
   border-radius: 28px;
-  color: #192f22;
+  color: var(--ink);
 }
 .co-activity:hover {
-  background: #f7f7f557;
+  background: var(--fog);
 }
 .kids-house {
   color: var(--ink-muted);
   font-size: 14px;
-  background: #e7ede4;
+  background: var(--surface-soft);
   border-radius: 18px;
   padding: 4px 14px;
   margin-block: 6px 8px;
 }
 .kids-house:hover {
   background: var(--surface-soft);
+}
+
+.co-top {
+  max-width: 1200px;
+  margin-inline: auto;
+}
+.co-top .brand {
+  min-width: 0;
+}
+.co-top .brand,
+.co-top .top-actions {
+  flex-shrink: 0;
+}
+.co-top .kpis {
+  gap: clamp(18px, 3vw, 50px);
+}
+.co-top .kpi {
+  font-weight: 550;
+}
+.co-top .kpi strong {
+  font-weight: 420;
+}
+.co-focus-heading {
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) min(34%, 105px);
+  align-items: center;
+  gap: 8px;
+}
+.co-focus-heading h2 {
+  margin-top: 0;
+  font-weight: 600;
+}
+.co-focus-heading p {
+  font-size: 14px;
+}
+.garden-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+.co-clear .garden-art {
+  max-width: 125px;
+}
+.co-focus .co-running {
+  background: var(--fog);
+}
+.co-meter {
+  background: color-mix(in srgb, var(--surface) 43%, transparent);
+  margin-block: 15px;
+  width: min(100%, 214px, 25vh);
+}
+.co-meter b {
+  font-weight: 350;
+}
+.co-focus .co-activity {
+  background: color-mix(in srgb, var(--surface) 48%, transparent);
+  margin-top: 10px;
+}
+.co-focus .co-activity:hover {
+  background: var(--surface);
+}
+.co-profile {
+  margin-top: 18px;
+}
+.co-titles h1,
+.co-page h1 {
+  font-weight: 570;
+}
+.co-calendar .co-slot:nth-of-type(3n + 1) .avatar,
+.kids-directory:nth-of-type(3n + 1) .kids-monogram {
+  background: var(--petal);
+  color: var(--ink);
+}
+.co-calendar .co-slot:nth-of-type(3n + 2) .avatar,
+.kids-directory:nth-of-type(3n + 2) .kids-monogram {
+  background: var(--accent-warm-soft);
+  color: var(--ink);
+}
+.co-calendar .co-slot:nth-of-type(3n) .avatar,
+.kids-directory:nth-of-type(3n) .kids-monogram {
+  background: var(--sage-panel-mid);
+  color: var(--ink);
+}
+.co-calendar .co-slot .co-link {
+  font-weight: 650;
+}
+.co-nav {
+  box-shadow: 0 10px 32px -14px color-mix(in srgb, var(--ink) 38%, transparent);
+  border: 1px solid var(--hairline);
+}
+.co-nav button {
+  font-weight: 600;
+}
+@media (max-width: 1080px) {
+  .co-top .kpis {
+    gap: 16px;
+  }
+  .co-top .kpi {
+    min-width: 0;
+  }
+  .co-top .co-saved {
+    width: min-content;
+    min-width: 72px;
+    margin-right: 0;
+  }
+}
+@media (max-width: 830px) and (min-width: 731px) {
+  .co-top .kpis {
+    gap: 10px;
+  }
+  .co-top .kpi {
+    font-size: 12px;
+  }
+  .co-top .top-actions {
+    gap: 5px;
+  }
+}
+@media (max-width: 730px) {
+  .co-top .kpis {
+    gap: 4px;
+  }
+  .co-top .top-actions {
+    gap: 5px;
+  }
+  .co-top .brand {
+    gap: 7px;
+  }
+  .co-top .co-saved {
+    min-width: 66px;
+    font-size: 11px;
+  }
+  .co-top .co-saved svg {
+    display: none;
+  }
+  .co-titles > div {
+    min-width: 0;
+  }
+  .co-titles .action {
+    flex-shrink: 0;
+  }
+  .co-titles h1 {
+    font-size: 26px;
+  }
+  .co-focus-heading {
+    grid-template-columns: minmax(0, 1fr) 98px;
+  }
+}
+@media (max-width: 351px) {
+  .co-top .brand strong {
+    font-size: 14px;
+  }
+  .co-top .co-saved {
+    min-width: 55px;
+    font-size: 10px;
+  }
+  .co-top .brand-mark,
+  .co-top .co-logo {
+    width: 30px;
+    height: 32px;
+  }
+  .co-top .brand .micro {
+    font-size: 8px;
+    letter-spacing: 0.035em;
+  }
+  .co-top {
+    column-gap: 4px;
+  }
+  .co-top .top-actions {
+    gap: 3px;
+  }
 }

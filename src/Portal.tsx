@@ -55,33 +55,39 @@ function Birds() {
     >
       <path
         d="M4 80Q75 99 159 74"
-        stroke="#284536"
+        stroke="var(--ink)"
         strokeWidth="3.4"
         strokeLinecap="round"
         fill="none"
       />
       <path
         d="M137 80q1-20 15-22 4 14-15 22m-16 4q22-6 29 8-13 10-29-8M22 84Q5 83 1 64q19 2 21 20"
-        fill="#416048"
+        fill="var(--sage-dark)"
       />
-      <g stroke="#263f33" strokeWidth="3" fill="none">
+      <g stroke="var(--ink)" strokeWidth="3" fill="none">
         <path d="M49 71l-2 16m15-15 1 15m46-13-1 10m11-10 2 9" />
       </g>
       <path
         d="M11 45q17 2 25-12C51 3 79 13 81 37c4 48-36 57-53 26Z"
         fill="#fdf5e6"
       />
-      <path d="M71 43c-14 35-42 20-48 7 18 7 24-19 48-7Z" fill="#678971" />
-      <path d="M80 31l11 6-10 4" fill="#bb5839" />
-      <circle cx="69" cy="30" r="2.7" fill="#213a2e" />
+      <path
+        d="M71 43c-14 35-42 20-48 7 18 7 24-19 48-7Z"
+        fill="var(--sage-dark)"
+      />
+      <path d="M80 31l11 6-10 4" fill="var(--accent-warm)" />
+      <circle cx="69" cy="30" r="2.7" fill="var(--ink)" />
       <path
         d="M98 59c-1-20 21-23 30-5 4 8 10 8 14 6-7 31-43 28-44-1Z"
-        fill="#df8663"
+        fill="var(--accent-warm)"
       />
-      <path d="M108 62c5-10 17 6 22 4-3 8-16 10-22-4Z" fill="#f9c3a7" />
-      <circle cx="107" cy="53" r="2.2" fill="#1c3022" />
-      <path d="M98 53l-8 4 8 3" fill="#a24c2f" />
-      <g stroke="#375848" strokeWidth="2.6" strokeLinecap="round">
+      <path
+        d="M108 62c5-10 17 6 22 4-3 8-16 10-22-4Z"
+        fill="var(--accent-warm-soft)"
+      />
+      <circle cx="107" cy="53" r="2.2" fill="var(--ink)" />
+      <path d="M98 53l-8 4 8 3" fill="var(--danger-ink)" />
+      <g stroke="var(--ink)" strokeWidth="2.6" strokeLinecap="round">
         <path d="M93 17l5-10m5 17 11-6m-4 16 8 1" />
       </g>
     </svg>

@@ -6,6 +6,10 @@ O sistema reúne agenda, ficha, sessão, relatórios de evolução, atividades p
 
 No repositório, use `npm ci` e `npm run build` para gerar a prévia na pasta `dist/`. No pacote pronto, abra `Fono_Infantil_0.6.html` diretamente no navegador. Se o visualizador de arquivos bloquear a interação, baixe o HTML e use um navegador atualizado. Esta prévia funciona sem instalar nada. Não pede conta. As alterações ficam nesse navegador se ele permitir o armazenamento local. Uma cópia nova do HTML não leva as alterações com ela.
 
+### Escolher o tema
+
+Clique no ícone de paleta ao lado do avatar ou abra **Meu consultório → Aparência**. Escolha **Jardim de menta**, **Céu de lavanda** ou **Sol de pêssego**. A preferência fica no navegador. As cores dos documentos emitidos permanecem as mesmas.
+
 ### Cadastro clínico
 
 1. Em **Crianças**, abra Lia Martins e escolha **Editar ficha**. Use os campos de queixa, diagnóstico ou hipótese e observações internas. O responsável principal pode ser diferente da pessoa que deu o consentimento. As observações privadas de cada contato ficam na ficha. Escolha outro responsável principal antes de remover o atual.
@@ -86,6 +90,7 @@ Não use dados de pacientes. O consentimento é simulado. O portal do servidor a
 
 ## Referências
 
+- [Temas, contraste e navegação](docs/temas.md)
 - [Cadastro e relatórios](docs/superpowers/plans/2026-12-27-cadastro-relatorios.md)
 - [Backup e restauração local](docs/backup-local.md)
 - [Licença Apache 2.0](LICENSE)

@@ -110,7 +110,7 @@
   display: grid;
   place-items: center;
   background: var(--surface-soft);
-  color: #314936;
+  color: var(--ink);
   font-weight: 600;
   font-size: 16px;
   width: 48px;
@@ -143,8 +143,8 @@
 }
 .kids-overview {
   border-radius: 20px;
-  background: linear-gradient(162deg, #a0b5a0, var(--sage-light));
-  color: #142318;
+  background: var(--panel);
+  color: var(--ink);
 }
 .kids-overview p {
   margin-top: 10px;
@@ -159,14 +159,14 @@
   border-radius: 999px;
   font-weight: 650;
   font-size: 12px;
-  background: #f7f7f5bf;
+  background: var(--fog);
 }
 .kids-overview .kids-contact-note {
   margin-top: 7px;
   white-space: pre-line;
 }
 .kids-overview > div + div {
-  border-top: 1px solid #1d212036;
+  border-top: 1px solid var(--track);
   margin-top: 20px;
   padding-top: 20px;
 }
@@ -186,7 +186,7 @@
   border-radius: 18px;
   background: var(--accent-warm-soft);
   padding: 15px 19px;
-  color: #522e22;
+  color: var(--danger-ink);
 }
 .kids-alert p {
   font-size: 14px;
@@ -257,7 +257,7 @@
 .kids-attention,
 .kids-editor .kids-warn {
   background: var(--accent-warm-soft);
-  color: #542f22;
+  color: var(--danger-ink);
 }
 .kids-muted {
   background: var(--app-bg);
@@ -265,7 +265,7 @@
 }
 .kids-search {
   flex: 1 1 310px;
-  border: 1px solid #52675666;
+  border: 1px solid var(--field-border);
   padding: 0 14px;
   border-radius: 999px;
   max-width: 490px;
@@ -278,7 +278,7 @@
   height: 44px;
 }
 .kids-search:focus-within {
-  outline: 3px solid #36543c;
+  outline: 3px solid var(--sage-dark);
   outline-offset: 3px;
 }
 .kids-search input:focus-visible {
@@ -316,7 +316,7 @@
   display: none;
 }
 .kids-editor::backdrop {
-  background: #202b2470;
+  background: var(--veil);
   backdrop-filter: blur(5px);
 }
 .kids-editor form {
@@ -342,7 +342,7 @@
 }
 .kids-foot p {
   margin-bottom: 9px;
-  color: #773d29;
+  color: var(--danger-ink);
   font-size: 15px;
 }
 .kids-fields {
@@ -371,7 +371,7 @@
   min-width: 0;
   min-height: 46px;
   border-radius: 13px;
-  border: 1px solid #52675673;
+  border: 1px solid var(--field-border);
   background: #fff;
   font-size: 16px;
   font-weight: 500;
@@ -414,7 +414,7 @@
   min-height: 44px;
 }
 .kids-editor summary:focus-visible {
-  outline: 3px solid #36543c;
+  outline: 3px solid var(--sage-dark);
   outline-offset: 3px;
 }
 .kids-editor fieldset details {

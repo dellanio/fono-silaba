@@ -97,7 +97,7 @@
   box-shadow: var(--shadow);
 }
 .fin-note {
-  color: #203d25;
+  color: var(--ink);
   background: var(--surface-soft);
   padding: 12px 18px;
   border-radius: 16px;
@@ -105,7 +105,7 @@
 .fin-warn,
 .fin-dialog [role='alert'] {
   background: var(--accent-warm-soft);
-  color: #582e21;
+  color: var(--danger-ink);
 }
 .fin-top select {
   background: var(--surface);
@@ -147,8 +147,8 @@
   grid-row: 1;
   grid-column: 2;
   border-radius: 20px;
-  background: linear-gradient(163deg, #9ab099, var(--sage-light));
-  color: #142418;
+  background: var(--panel);
+  color: var(--ink);
 }
 .fin-amount {
   margin-top: 8px;
@@ -165,7 +165,7 @@
 }
 .fin-bar i {
   display: block;
-  background: #324d37;
+  background: var(--sage-dark);
   border-radius: inherit;
   height: 100%;
 }
@@ -180,7 +180,7 @@
   grid-column: 2;
 }
 .fin-pending h2 svg {
-  color: #984b30;
+  color: var(--danger-ink);
 }
 .fin-pend {
   margin-top: 15px;
@@ -198,13 +198,13 @@
 .fin-state {
   font-size: 13px;
   font-weight: 600;
-  color: #213d27;
+  color: var(--ink);
   padding: 6px 13px;
   background: var(--surface-soft);
   border-radius: 24px;
 }
 .fin-open {
-  color: #693723;
+  color: var(--danger-ink);
   background: var(--accent-warm-soft);
 }
 .fin-grid {
@@ -282,7 +282,7 @@
   box-shadow: var(--shadow);
 }
 .fin-dialog::backdrop {
-  background: #1b2d2469;
+  background: var(--veil);
 }
 .fin-dialog form {
   display: flex;
@@ -326,7 +326,7 @@
 .fin-fields select {
   display: block;
   min-height: 46px;
-  border: 1px solid #819282;
+  border: 1px solid var(--field-border);
   border-radius: 13px;
   background: #fff;
   min-width: 0;
@@ -340,7 +340,7 @@
   background: var(--app-bg);
 }
 .fin-fields input::placeholder {
-  color: #637367;
+  color: var(--ink-muted);
 }
 .fin-split {
   display: grid;

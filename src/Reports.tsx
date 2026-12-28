@@ -175,7 +175,9 @@ function suggestion(period: Period, recipient?: Target) {
   }
   if (first && first.first && first.last && recipient === 'Médico') {
     return (
-      'No período, foram registradas ' +
+      (attempts === 1
+        ? 'No período, foi registrada '
+        : 'No período, foram registradas ') +
       countLabel(attempts, 'tentativa', 'tentativas') +
       '. Na meta “' +
       first.name +

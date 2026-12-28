@@ -1,8 +1,8 @@
+import GardenArt from './GardenArt'
 import {
   ArrowRight,
   ArrowUpRight,
   CalendarDays,
-  Check,
   ChevronLeft,
   ChevronRight,
   CircleAlert,
@@ -65,17 +65,22 @@ function Focus({
           <ArrowUpRight size={19} />
         </button>
       </div>
-      <h2>{child.name}</h2>
-      <p>
-        {age(child.birth)} · {prettyDate(v.date)}
-      </p>
+      <div className="co-focus-heading">
+        <div>
+          <h2>{child.name}</h2>
+          <p>
+            {age(child.birth)} · {prettyDate(v.date)}
+          </p>
+        </div>
+        <GardenArt />
+      </div>
       <div className="co-meter">
         <svg viewBox="0 0 220 220" aria-hidden>
           <circle
             cx={110}
             cy={110}
             r={103}
-            stroke="#eef3ed77"
+            stroke="var(--track)"
             fill="none"
             strokeWidth={2}
           />
@@ -83,7 +88,7 @@ function Focus({
             cx={110}
             cy={110}
             r={103}
-            stroke="#2c4331"
+            stroke="var(--ink)"
             fill="none"
             strokeWidth={3}
             transform="rotate(-90 110 110)"
@@ -96,7 +101,7 @@ function Focus({
             cy={110 - 103 * Math.cos(turn)}
             r={5}
             fill="white"
-            stroke="#344c39"
+            stroke="var(--ink)"
             strokeWidth={2}
           />
           <circle
@@ -397,7 +402,7 @@ export default function Today({
           />
         ) : (
           <aside className="co-focus co-clear">
-            <Check size={38} />
+            <GardenArt />
             <h2>Nenhuma sessão em aberto</h2>
             <p>
               Inicie um atendimento pela agenda ou escolha a ficha para atender

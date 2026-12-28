@@ -1,3 +1,4 @@
+import { ThemePicker } from './Themes.tsx'
 import { useState, type FormEvent } from 'react'
 import {
   ArrowRight,
@@ -214,6 +215,7 @@ export function Settings({
   return (
     <div className="co-settings">
       <h1>Meu consultório</h1>
+      <ThemePicker />
       <div className="co-profile">
         <form
           className="co-form"

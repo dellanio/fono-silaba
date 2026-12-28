@@ -47,12 +47,12 @@ export function Trend({
       <svg viewBox="-4 -5 104 39" className="tiny-graph" aria-hidden="true">
         <polyline
           points={pts.map((p) => p.join(',')).join(' ')}
-          stroke="#526756"
+          stroke="var(--sage-dark)"
           strokeWidth="1.7"
           fill="none"
           strokeLinejoin="round"
         />
-        <circle cx={x} cy={y} r="3.1" fill="#ce795c" />
+        <circle cx={x} cy={y} r="3.1" fill="var(--accent-warm)" />
       </svg>
     )
   return (
@@ -76,13 +76,13 @@ export function Trend({
             y={i * 26.25 + 3}
             textAnchor="end"
             fontSize={10}
-            fill="#1b3022"
+            fill="var(--ink)"
           >
             {tick}
           </text>
           <path
             d={'M0 ' + i * 26.25 + ' h200'}
-            stroke="#ffffff"
+            stroke="var(--ink-muted)"
             opacity=".3"
             strokeDasharray="3 4"
           />
@@ -91,11 +91,28 @@ export function Trend({
       {pts.length > 1 && (
         <path d={curve(pts) + ' V105 H0Z'} fill="url(#curve-fill)" />
       )}
-      <path d={curve(pts)} stroke="#fff" strokeWidth={2.35} fill="none" />
+      <path
+        d={curve(pts)}
+        stroke="var(--sage-dark)"
+        strokeWidth={2.35}
+        fill="none"
+      />
       {pts.map(([x, y], i) => (
         <g key={i}>
-          <circle cx={x} cy={y} r={3.5} fill="white" stroke="#7d957e" />
-          <text x={x} y={127} fontSize={9.6} textAnchor="middle" fill="#1b3022">
+          <circle
+            cx={x}
+            cy={y}
+            r={3.5}
+            fill="white"
+            stroke="var(--sage-dark)"
+          />
+          <text
+            x={x}
+            y={127}
+            fontSize={9.6}
+            textAnchor="middle"
+            fill="var(--ink)"
+          >
             {dates[i]}
           </text>
         </g>
@@ -105,7 +122,7 @@ export function Trend({
           'translate(' + (x - 24) + ' ' + (y > 17 ? y - 27 : y + 9) + ')'
         }
       >
-        <rect width="42" height="19" rx="9.5" fill="#1d2120" />
+        <rect width="42" height="19" rx="9.5" fill="var(--ink)" />
         <text fill="white" x={21} y={13.2} textAnchor="middle" fontSize={11}>
           {values.at(-1)}%
         </text>
@@ -139,7 +156,7 @@ export function Gauge({
             cy={150}
             r={144}
             fill="none"
-            stroke="#c8d3c5"
+            stroke="var(--track)"
             strokeWidth={3}
           />
           <circle
@@ -147,7 +164,7 @@ export function Gauge({
             cy={150}
             r={144}
             fill="none"
-            stroke="#526756"
+            stroke="var(--sage-dark)"
             strokeWidth={3.2}
             pathLength={100}
             strokeLinecap="round"
@@ -158,9 +175,9 @@ export function Gauge({
             cx={150 + 144 * Math.sin(a)}
             cy={150 - 144 * Math.cos(a)}
             r="5.7"
-            stroke="#526756"
+            stroke="var(--sage-dark)"
             strokeWidth="2.3"
-            fill="#f7f7f5"
+            fill="var(--surface)"
           />
         </svg>
         <div className="gauge-disc">

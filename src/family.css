@@ -1,13 +1,13 @@
 .family-page {
-  --f-paper: #f7f7f5;
+  --f-paper: var(--surface);
   --f-line: rgb(29 33 32 / 16%);
-  --f-dark: #1d2120;
-  --f-muted: #475a4a;
+  --f-dark: var(--ink);
+  --f-muted: var(--ink-muted);
   --f-space: clamp(18px, 2.4vw, 36px);
   min-height: 100vh;
   min-height: 100dvh;
   width: 100%;
-  background: linear-gradient(#eef0eb, #e3e6df 52%, #e6e8e3);
+  background: var(--paper);
   color: var(--f-dark);
   font-family: Manrope, sans-serif;
   font-size: 18px;
@@ -29,7 +29,7 @@
   cursor: pointer;
 }
 .family-page :focus-visible {
-  outline: 3px solid #425c47;
+  outline: 3px solid var(--sage-dark);
   outline-offset: 3px;
 }
 .family-page svg {
@@ -114,7 +114,7 @@
   min-height: 48px;
   padding: 11px 14px;
   border-radius: 12px;
-  border: 1px solid #abb7aa;
+  border: 1px solid var(--field-border);
   background: #fff;
   font-size: 18px;
   font-weight: 400;
@@ -125,7 +125,7 @@
   min-height: 94px;
 }
 .family-field textarea::placeholder {
-  color: #536456;
+  color: var(--ink-muted);
   opacity: 1;
 }
 .family-fields {
@@ -165,20 +165,20 @@
   color: var(--f-paper);
 }
 .family-page .family-primary:hover {
-  background: #36443a;
+  background: var(--ink);
 }
 .family-page .family-soft {
-  background: #d0dbcb;
+  background: var(--surface-soft);
 }
 .family-page .family-soft:hover {
-  background: #c3d0be;
+  background: var(--sage-panel-mid);
 }
 .family-page .family-revoke {
-  background: #f7d7c8;
-  color: #763724;
+  background: var(--accent-warm-soft);
+  color: var(--danger-ink);
 }
 .family-page .family-revoke:hover {
-  background: #f1c5b1;
+  background: var(--accent-warm-soft);
 }
 .family-validity {
   flex-wrap: wrap;
@@ -191,12 +191,12 @@
 .family-alert {
   margin-top: 18px;
   font-size: 16px;
-  color: #8f4630;
+  color: var(--danger-ink);
 }
 .family-message {
   margin-block: 12px 17px;
   border-radius: 12px;
-  background: #e7ece4;
+  background: var(--surface-soft);
   padding: 18px;
   white-space: pre-wrap;
   user-select: text;
@@ -215,9 +215,9 @@
 .family-preview {
   display: flex;
   flex-direction: column;
-  color: #111711;
+  color: var(--ink);
   border-radius: 20px;
-  background: linear-gradient(180deg, #728c76, #859c87 25%, #c3d0be 100%);
+  background: var(--panel);
 }
 .family-preview .family-steps {
   flex: 1;
@@ -225,7 +225,7 @@
 }
 .family-preview .family-note {
   border-top: 1px solid var(--f-line);
-  color: #29362a;
+  color: var(--ink);
   padding-top: 17px;
 }
 .family-frequency {
@@ -278,7 +278,7 @@
   font-weight: 500;
 }
 .family-phone .family-steps li::before {
-  background: #d0dbcb;
+  background: var(--surface-soft);
 }
 .family-phone .family-button.family-primary {
   margin-top: 20px;
@@ -345,7 +345,7 @@
   cursor: pointer;
 }
 .family-review input {
-  accent-color: #1d3427;
+  accent-color: var(--ink);
   width: 21px;
   height: 21px;
   flex: none;
@@ -382,7 +382,7 @@
   font-size: 16px;
 }
 .portal-header .family-micro {
-  color: #415446;
+  color: var(--ink-muted);
 }
 .family-page .family-phone {
   max-width: 540px;
@@ -393,7 +393,7 @@
   padding: 0;
 }
 .portal-greeting {
-  background: linear-gradient(145deg, #dae5d5, #aec4ad);
+  background: var(--panel);
   display: flex;
   align-items: center;
   padding: 6px 20px 7px 28px;
@@ -401,7 +401,7 @@
   justify-content: space-between;
 }
 .family-phone .portal-sheet .portal-greeting h1 {
-  color: #223b29;
+  color: var(--ink);
   font-size: clamp(20px, 4vw, 26px);
   font-weight: 550;
   letter-spacing: -0.025em;
@@ -424,7 +424,7 @@
 }
 .portal-sheet .family-frequency {
   margin-top: 8px;
-  color: #405540;
+  color: var(--ink-muted);
 }
 .portal-sheet .family-steps ol {
   gap: 14px;
@@ -463,7 +463,7 @@
   font-size: 14px;
   margin: 16px auto 0;
   max-width: 450px;
-  color: #425546;
+  color: var(--ink-muted);
   text-align: center;
 }
 .portal-done {

@@ -92,12 +92,12 @@
   font-weight: 500;
   color: var(--ink);
   color-scheme: light;
-  border: 1px solid #abb7aa;
+  border: 1px solid var(--field-border);
   border-radius: 14px;
   background: var(--surface);
 }
 .rpt-page textarea {
-  background: #fafbf8;
+  background: var(--surface);
   padding: 12px 14px;
   font-size: 17px;
   line-height: 1.5;
@@ -133,7 +133,7 @@
   padding: 7px 12px;
   font-size: 13px;
   border-radius: 999px;
-  color: #253a29;
+  color: var(--ink);
 }
 .rpt-grid {
   display: grid;
@@ -208,13 +208,13 @@
   cursor: pointer;
   font-size: 15px;
   font-weight: 600;
-  color: #344b38;
+  color: var(--ink);
 }
 .rpt-page summary::-webkit-details-marker {
   display: none;
 }
 .rpt-page summary:focus-visible {
-  outline: 3px solid #36543c;
+  outline: 3px solid var(--sage-dark);
   outline-offset: 2px;
 }
 .rpt-page summary:hover {
@@ -236,8 +236,8 @@
   display: grid;
   gap: 16px;
   grid-template-columns: minmax(0, 1fr);
-  color: #15241a;
-  background: linear-gradient(171deg, #8fa68f, #a6b9a4 50%, #c3d0be);
+  color: var(--ink);
+  background: var(--panel);
   border-radius: 20px;
 }
 .rpt-editor fieldset {
@@ -251,7 +251,7 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 3px;
   border-radius: 999px;
-  background: #e2eae0;
+  background: var(--surface-soft);
 }
 .rpt-targets button {
   font-weight: 600;
@@ -260,7 +260,7 @@
   border-radius: 999px;
 }
 .rpt-targets [aria-pressed='false']:hover {
-  background: #cbd8c9;
+  background: var(--sage-panel-mid);
 }
 .rpt-meta {
   font-size: 14px;
@@ -269,7 +269,7 @@
 .rpt-editor .rpt-check {
   cursor: pointer;
   min-height: 44px;
-  border-top: 1px solid #344b3833;
+  border-top: 1px solid var(--track);
   padding-top: 14px;
   margin-bottom: 2px;
   font-weight: 550;
@@ -285,7 +285,7 @@
   min-height: 50px;
 }
 .rpt-editor .rpt-btn:disabled {
-  background: #455849;
+  background: var(--ink-muted);
   color: #fff;
   opacity: 1;
 }
@@ -302,14 +302,14 @@
 .rpt-status,
 .rpt-warning {
   background: var(--surface-soft);
-  color: #253a29;
+  color: var(--ink);
   border-radius: 16px;
   padding: 12px 18px;
   font-size: 15px;
 }
 .rpt-warning {
   background: var(--accent-warm-soft);
-  color: #67341f;
+  color: var(--danger-ink);
 }
 .rpt-entry {
   padding: 20px 0 8px;
@@ -562,7 +562,7 @@
   overflow-wrap: anywhere;
 }
 .rpt-preview::backdrop {
-  background: #132a2073;
+  background: var(--veil);
 }
 .rpt-preview > .rpt-line {
   position: sticky;
@@ -594,7 +594,7 @@
   line-height: 1.42;
 }
 .rpt-editor :is(input, textarea)::placeholder {
-  color: #556256;
+  color: var(--ink-muted);
   opacity: 1;
 }
 @media (max-width: 810px) {
