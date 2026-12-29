@@ -1,3 +1,4 @@
+import { clinicEvents, type LogDemo } from './audit.ts'
 import { today, uid, type Clinic } from './clinic.ts'
 import {
   applyTeamCommand,
@@ -11,7 +12,7 @@ import {
 
 // Uma cópia por aba. Mudar a perspectiva não altera a agenda pessoal, nem a
 // sincronização simulada do Google, e não cria contas ou credenciais.
-export function createTeamDemo(input: Clinic) {
+export function createTeamDemo(input: Clinic, log?: LogDemo) {
   let data = structuredClone(input),
     revision = 1
   const active = (name: string, role: Role, email: string): Member => ({
@@ -96,6 +97,7 @@ export function createTeamDemo(input: Clinic) {
         expires,
       })
       codes.set(code, id)
+      log?.({ kind: 'invite', ref: id })
       return { code, expires }
     }
     if (action === 'accept') {
@@ -111,11 +113,25 @@ export function createTeamDemo(input: Clinic) {
       m.name = 'Convidado ' + members.length
       m.crfa = m.role === 'professional' ? 'Exemplo ' + members.length : ''
       m.status = 'active'
+      log?.({ kind: 'accepted', ref: m.id }, m)
       return { ok: true }
     }
     if (action === 'leave' || action === 'revoke') {
       const m = members.find((m) => m.id === body.id)
       if (!m) throw Error('Vínculo indisponível.')
+      log?.(
+        {
+          kind:
+            action === 'leave'
+              ? 'left'
+              : m.status === 'pending'
+                ? 'cancelledInvite'
+                : 'revoked',
+          ref: m.id,
+          target: action === 'leave' ? undefined : m.name,
+        },
+        action === 'leave' ? m : undefined,
+      )
       m.status = 'revoked'
       return { ok: true }
     }
@@ -125,7 +141,10 @@ export function createTeamDemo(input: Clinic) {
     if (action === 'apply') {
       if (revision !== body.boardRevision)
         throw Error('Atualize a agenda antes de continuar.')
+      const prev = data
       data = applyTeamCommand(data, members, actor, body.command as TeamCommand)
+      if (log)
+        for (const e of clinicEvents(prev, data)) log(e, actor ?? undefined)
       revision++
     }
     const result: BoardResult = {
@@ -138,6 +157,15 @@ export function createTeamDemo(input: Clinic) {
           ? body.slotId
           : undefined,
       ),
+    }
+    if (action === 'board') {
+      const opened = result.board.slots.find((s) => s.clinical)
+      if (opened)
+        log?.(
+          { kind: 'opened', childId: opened.childId, ref: opened.id },
+          actor ?? undefined,
+        )
+      else if (actor && !body.slotId) log?.({ kind: 'board' }, actor)
     }
     return result
   }

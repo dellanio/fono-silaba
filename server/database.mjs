@@ -139,6 +139,21 @@ const schema = `
     revision bigint NOT NULL,
     PRIMARY KEY (owner, op_id)
   );
+  CREATE TABLE IF NOT EXISTS audit_events (
+    seq bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    owner uuid NOT NULL REFERENCES clinics(owner),
+    occurred_at bigint NOT NULL,
+    actor_role varchar(16) NOT NULL CHECK (actor_role IN ('owner','professional','reception','family','system')),
+    member_id uuid REFERENCES team_members(id),
+    kind varchar(32) NOT NULL,
+    child_id varchar(64),
+    reference varchar(64),
+    CHECK ((actor_role IN ('professional','reception'))=(member_id IS NOT NULL))
+  );
+  CREATE INDEX IF NOT EXISTS audit_owner ON audit_events(owner,seq DESC);
+  CREATE INDEX IF NOT EXISTS audit_child ON audit_events(owner,child_id,seq DESC);
+  CREATE INDEX IF NOT EXISTS audit_date ON audit_events(owner,occurred_at);
+  GRANT SELECT, INSERT ON audit_events TO fono_app;
   -- Uma resposta não altera o documento clínico nem a revisão de um rascunho aberto.
   CREATE TABLE IF NOT EXISTS family_links (
     id uuid PRIMARY KEY,
@@ -189,6 +204,42 @@ const schema = `
     BEFORE UPDATE OF opened_at ON family_links
     FOR EACH ROW EXECUTE FUNCTION public.first_family_opening();
 
+  -- O portal não pode consultar ou gravar diretamente na auditoria.
+  -- O gatilho usa apenas os identificadores do vínculo já autorizado.
+  CREATE OR REPLACE FUNCTION public.log_family_event()
+  RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $log$
+  DECLARE
+    event_kind text;
+    who text := 'owner';
+    event_time bigint;
+  BEGIN
+    IF TG_OP='INSERT' THEN
+      event_kind := 'linkCreated';
+      event_time := NEW.created_at;
+    ELSIF NEW.revoked AND NOT OLD.revoked THEN
+      event_kind := 'linkRevoked';
+      IF current_setting('fono.restoring',true)='yes' THEN who := 'system'; END IF;
+    ELSIF NEW.opened_at IS NOT NULL AND OLD.opened_at IS NULL THEN
+      event_kind := 'linkOpened';
+      who := 'family';
+      event_time := NEW.opened_at;
+    ELSIF NEW.responded_at IS DISTINCT FROM OLD.responded_at OR NEW.response IS DISTINCT FROM OLD.response THEN
+      event_kind := 'reply';
+      who := 'family';
+      event_time := NEW.responded_at;
+    ELSE
+      RETURN NEW;
+    END IF;
+    INSERT INTO public.audit_events(owner,occurred_at,actor_role,kind,child_id,reference)
+      VALUES(NEW.owner, coalesce(event_time,nullif(current_setting('fono.audit_time',true),'')::bigint,
+        (extract(epoch FROM clock_timestamp())*1000)::bigint),who,event_kind,NEW.child_id,NEW.id::text);
+    RETURN NEW;
+  END
+  $log$;
+  REVOKE ALL ON FUNCTION public.log_family_event() FROM PUBLIC;
+  CREATE OR REPLACE TRIGGER after_family_event AFTER INSERT OR UPDATE ON family_links
+   FOR EACH ROW EXECUTE FUNCTION public.log_family_event();
+
   -- Inativar a ficha ou retirar o consentimento cancela os links no mesmo
   -- salvamento. A reativação exige outro link. O retorno anterior permanece.
   CREATE OR REPLACE FUNCTION public.revoke_family_links()
@@ -223,6 +274,7 @@ const schema = `
     'google_calendars',
     'signed_documents',
     'team_members',
+    'audit_events',
   ]
     .map(
       (table) => `

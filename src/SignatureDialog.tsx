@@ -1,3 +1,4 @@
+import type { LogDemo } from './audit'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Check,
@@ -196,6 +197,7 @@ function CopyRow({
 }
 
 export default function SignatureDialog({
+  log,
   data,
   item,
   revision,
@@ -206,6 +208,7 @@ export default function SignatureDialog({
   data: Clinic
   item: DocumentRequest
   revision: number | null
+  log?: LogDemo
   simulations: Simulation[]
   lock: () => void
   close: () => void
@@ -266,6 +269,11 @@ export default function SignatureDialog({
         value,
         simulations,
       )
+      log?.({
+        kind: 'signed',
+        ref: item.id,
+        childId: 'childId' in item ? item.childId : item.id,
+      })
       setReview({
         sourceDigest: review.sourceDigest,
         current: copy.id,

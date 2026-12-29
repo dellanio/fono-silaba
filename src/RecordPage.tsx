@@ -47,11 +47,13 @@ type Props = {
   links?: FamilyLink[]
   busy: boolean
   back: () => void
+  audit?: () => void
   openImport: () => void
   download: () => void
   sign?: (item: DocumentRequest) => void
 }
 export default function RecordPage({
+  audit,
   data,
   child,
   links,
@@ -84,6 +86,12 @@ export default function RecordPage({
       <div className="kids-line rec-title">
         <h1>Prontuário</h1>
         <div className="kids-group rec-actions">
+          {audit && (
+            <button className="kids-btn" onClick={audit} disabled={busy}>
+              <History size={17} />
+              Auditoria
+            </button>
+          )}
           {!child.archivedAt && (
             <button className="kids-btn" onClick={openImport} disabled={busy}>
               <FileUp size={17} />

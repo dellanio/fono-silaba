@@ -7,6 +7,7 @@ import {
 } from 'react'
 import {
   Building2,
+  History,
   CalendarDays,
   Check,
   Copy,
@@ -22,6 +23,7 @@ import {
 import { initials, type Clinic } from './clinic'
 import { api, RequestFailure, type Account } from './storage'
 import { createTeamDemo, type TeamDemo } from './teamDemo'
+import type { LogDemo } from './audit'
 import type {
   TeamBoard,
   Member,
@@ -70,6 +72,8 @@ type Props = {
   email: string
   revision: number | null
   simulation: RefObject<TeamDemo | null>
+  log?: LogDemo
+  audit?: () => void
   disabled: boolean
   waiting: (value: boolean) => void
   lock: () => void
@@ -239,6 +243,8 @@ export default function TeamPage({
   email,
   revision,
   simulation,
+  log,
+  audit,
   disabled,
   waiting,
   lock,
@@ -320,7 +326,7 @@ export default function TeamPage({
     expected = revision,
   ): Promise<T> {
     if (demo) {
-      simulation.current ??= createTeamDemo(data)
+      simulation.current ??= createTeamDemo(data, log)
       return simulation.current.request(action, body) as T
     }
     return api<T>('team/' + action, { ...body, revision: expected })
@@ -375,7 +381,7 @@ export default function TeamPage({
   // identidade antes de repetir a consulta ou o comando com a mesma revisão
   // da agenda compartilhada. Um conflito nessa agenda exige revisão manual.
   async function inOffice<T>(
-    action: 'board' | 'list' | 'apply',
+    action: 'board' | 'list' | 'apply' | 'check',
     body: Record<string, unknown>,
     current = () => live.current,
   ): Promise<T> {
@@ -435,16 +441,15 @@ export default function TeamPage({
       checking = true
       try {
         if (visit) {
-          const { board: latest } = await inOffice<BoardResult>(
-            'board',
+          const { canAttend } = await inOffice<{ canAttend: boolean }>(
+            'check',
             { officeId: office, slotId: visit.slot.id },
             () => alive,
           )
           if (!alive) return
-          const slot = latest.slots.find((a) => a.id === visit.slot.id)
-          if (!slot?.canAttend || !slot.clinical) {
+          if (!canAttend) {
             attend(null)
-            display(latest)
+            display()
             warn('O acesso ao atendimento foi encerrado. Confira a agenda.')
           }
         } else {
@@ -681,6 +686,12 @@ export default function TeamPage({
             <UsersRound size={18} />
             Pessoas e acessos
           </button>
+          {audit && (
+            <button onClick={audit} disabled={blocked}>
+              <History size={18} />
+              Auditoria
+            </button>
+          )}
         </div>
       )}
       {!panel && error && (

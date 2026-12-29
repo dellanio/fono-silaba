@@ -8,6 +8,7 @@ import {
   LogOut,
   RotateCcw,
   UsersRound,
+  History,
   Check,
   X,
 } from 'lucide-react'
@@ -247,6 +248,7 @@ export function SignIn({ enter }: { enter: (a: Account) => void }) {
   )
 }
 export function Settings({
+  audit,
   team,
   profile,
   email,
@@ -262,6 +264,7 @@ export function Settings({
   logout: () => Promise<void>
   reset: () => void
   team?: () => void
+  audit?: () => void
   exportData?: () => void
   saving: boolean
 }) {
@@ -309,6 +312,12 @@ export function Settings({
             <button className="action light" disabled={saving} onClick={team}>
               <UsersRound size={18} />
               Equipe e convites
+            </button>
+          )}
+          {audit && (
+            <button className="action light" disabled={saving} onClick={audit}>
+              <History size={18} />
+              Auditoria
             </button>
           )}
           {exportData && (

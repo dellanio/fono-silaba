@@ -4,7 +4,7 @@ A profissional pode conferir os próximos 30 dias, enviar horários e trazer alt
 
 ## Testar sem credenciais
 
-Abra `dist/Fono_Infantil_1.3.html` ou a demonstração de `npm run dev`. Em **Agenda → Google Agenda**, inicie a simulação e confira os horários do consultório. Os nomes aparecem apenas na tela local. A agenda simulada começa com um compromisso pessoal às 12h30. Confirme o primeiro lote para criar os eventos fictícios. Em **Simular mudança no Google**, alterne entre remarcação e cancelamento e revise o resultado. Na ausência de atendimentos elegíveis, a simulação cria outro horário ocupado.
+Abra `dist/Fono_Infantil_1.4.html` ou a demonstração de `npm run dev`. Em **Agenda → Google Agenda**, inicie a simulação e confira os horários do consultório. Os nomes aparecem apenas na tela local. A agenda simulada começa com um compromisso pessoal às 12h30. Confirme o primeiro lote para criar os eventos fictícios. Em **Simular mudança no Google**, alterne entre remarcação e cancelamento e revise o resultado. Na ausência de atendimentos elegíveis, a simulação cria outro horário ocupado.
 
 Recarregar a página encerra a conexão fictícia. As alterações já confirmadas na agenda local seguem as preferências de armazenamento do navegador. Cada versão da prévia tem armazenamento próprio.
 

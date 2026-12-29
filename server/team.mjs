@@ -1,3 +1,5 @@
+import { logAudit } from './audit.mjs'
+import { clinicEvents } from '../src/audit.ts'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { applyTeamCommand, teamBoard, TeamDenied } from '../src/team.ts'
 import { ApiError, digest } from './access.mjs'
@@ -100,6 +102,7 @@ async function invite(tx, account, body, now) {
       409,
       'Este e-mail já tem um convite pendente ou acesso ativo.',
     )
+  await logAudit(tx, account.id, now, { kind: 'invite', ref: rows[0].id })
   return { code, expires }
 }
 
@@ -140,6 +143,13 @@ async function accept(tx, account, profile, value, now) {
       400,
       'Este convite exige um perfil profissional com CRFa. Confira seu perfil ou peça um convite para recepção.',
     )
+  await logAudit(
+    tx,
+    link.owner,
+    now,
+    { kind: 'accepted', ref: link.id },
+    rows[0],
+  )
   return { ok: true }
 }
 
@@ -158,10 +168,20 @@ async function remove(tx, account, id, leave, now) {
   const { rows } = await tx.query(
     `UPDATE team_members SET status='revoked', revoked_at=$1, digest=NULL
      WHERE id=$2 AND owner=$3 AND status IN ('pending','active')
-       AND ($4::uuid IS NULL OR member=$4) RETURNING id`,
+       AND ($4::uuid IS NULL OR member=$4) RETURNING id,role,member`,
     [now, id, owner, leave ? account.id : null],
   )
   if (!rows.length) throw denied()
+  await logAudit(
+    tx,
+    owner,
+    now,
+    {
+      kind: leave ? 'left' : rows[0].member ? 'revoked' : 'cancelledInvite',
+      ref: id,
+    },
+    leave ? rows[0] : null,
+  )
   return { ok: true }
 }
 
@@ -173,7 +193,7 @@ function sessionRevision(slot) {
   return digest(JSON.stringify(slot))
 }
 
-async function schedule(tx, account, body, now, isWriting, apply) {
+async function schedule(tx, account, body, now, isWriting, apply, check) {
   const owner = await officeOwner(tx, account, body.officeId)
   // A identidade do membro e sua permissão vêm do banco, inclusive no
   // salvamento. Bloquear a agenda e os vínculos enquanto a alteração é feita.
@@ -244,6 +264,7 @@ async function schedule(tx, account, body, now, isWriting, apply) {
       [owner, revision, payload],
     )
     if (!rows.length) throw changed()
+    await logAudit(tx, owner, now, clinicEvents(clinic.payload, data), actor)
     revision = Number(rows[0].revision)
   }
   const board = teamBoard(
@@ -251,8 +272,25 @@ async function schedule(tx, account, body, now, isWriting, apply) {
     members,
     actor,
     revision,
-    apply ? undefined : body.slotId,
+    apply || check ? undefined : body.slotId,
   )
+  if (check)
+    return {
+      canAttend: board.slots.some((s) => s.id === body.slotId && s.canAttend),
+    }
+  if (!apply) {
+    const opened = board.slots.find((s) => s.clinical)
+    if (opened)
+      await logAudit(
+        tx,
+        owner,
+        now,
+        { kind: 'opened', childId: opened.childId, ref: opened.id },
+        actor,
+      )
+    else if (actor && !body.slotId)
+      await logAudit(tx, owner, now, { kind: 'board' }, actor)
+  }
   if (actor?.role === 'professional') {
     for (const slot of board.slots) {
       const value = sessionRevision(slot)
@@ -285,9 +323,18 @@ export async function teamRequest(tx, account, action, body, clock, isWriting) {
     case 'revoke':
     case 'leave':
       return remove(tx, account, body.id, action === 'leave', now)
+    case 'check':
     case 'board':
     case 'apply':
-      return schedule(tx, account, body, now, isWriting, action === 'apply')
+      return schedule(
+        tx,
+        account,
+        body,
+        now,
+        isWriting,
+        action === 'apply',
+        action === 'check',
+      )
     default:
       throw new ApiError(404, 'Operação indisponível.')
   }

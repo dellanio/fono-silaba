@@ -12,6 +12,10 @@ A fase 3 do planejamento prevê um consultório pequeno com vários profissionai
 
 A prévia cria uma cópia da agenda ao abrir **Equipe** pela primeira vez. Convites, acessos e registros feitos nessa cópia duram até recarregar a página. As outras telas continuam usando os dados pessoais da demonstração.
 
+## Revisar os acessos na versão 1.4
+
+Na conta titular, abra **Equipe → Auditoria**. Escolha **Perfil → Profissional** e aplique os filtros para conferir quem consultou ou salvou o atendimento. Para revisar convites e revogações, limpe o filtro de perfil e selecione a área **Conta e equipe**. Quem participa de um consultório compartilhado pode consultar apenas a auditoria do próprio consultório. Veja o [roteiro de verificação](auditoria.md).
+
 ## Testar com contas independentes
 
 Siga as [instruções do servidor local](../README.md#testar-o-consultório-com-login). Use perfis de navegador distintos no mesmo computador ou saia de uma conta antes de entrar na outra. Duas abas do mesmo perfil compartilham o login.

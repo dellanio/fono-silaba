@@ -1,3 +1,5 @@
+import { logAudit } from './audit.mjs'
+import { clinicEvents } from '../src/audit.ts'
 import { randomBytes } from 'node:crypto'
 import { ApiError, digest, minuteLimit } from './access.mjs'
 import { currentClinic } from './database.mjs'
@@ -121,25 +123,27 @@ export function createCalendarService({
         const grant = await auth.finish(owner, token, origin, body)
         const subject = digest(owner + ':' + grant.subject)
         const credential = auth.seal(owner, grant.refreshToken)
-        await run((tx) =>
-          tx.query(
+        await run(async (tx) => {
+          await tx.query(
             `INSERT INTO google_calendars(owner,subject,credential) VALUES ($1,$2,$3)
            ON CONFLICT(owner,subject) DO UPDATE SET credential=EXCLUDED.credential`,
             [owner, subject, credential],
-          ),
-        )
+          )
+          await logAudit(tx, owner, clock(), { kind: 'connected' })
+        })
         return { ok: true }
       }
       if (!record) throw new ApiError(409, 'Conecte o Google Agenda primeiro.')
       const { subject, credential, links } = record
       if (action === 'disconnect') {
         reviews.delete(owner)
-        await run((tx) =>
-          tx.query(
+        await run(async (tx) => {
+          await tx.query(
             "UPDATE google_calendars SET credential=NULL, busy='[]', synced_at=NULL WHERE owner=$1 AND subject=$2",
             [owner, subject],
-          ),
-        )
+          )
+          await logAudit(tx, owner, clock(), { kind: 'disconnected' })
+        })
         try {
           await auth.revoke(auth.unseal(owner, credential))
           return { ...status(), revoked: true }
@@ -280,6 +284,15 @@ export function createCalendarService({
             lastSync,
           ],
         )
+        await logAudit(tx, owner, lastSync, [
+          { kind: 'synced' },
+          ...(localChanged
+            ? clinicEvents(data, {
+                ...data,
+                appointments: incoming.appointments,
+              })
+            : []),
+        ])
         return {
           ...status(record),
           label,

@@ -42,6 +42,7 @@ import Children from './Children'
 import Today from './Today'
 import RecordPage from './RecordPage'
 import CarePlanView from './CarePlanView'
+import { demoHistory } from './audit'
 import type { TeamDemo } from './teamDemo'
 import type { Simulation } from './signatures'
 import type { DocumentRequest } from './filenames'
@@ -60,6 +61,7 @@ import './plan-evidence.css'
 import './records.css'
 
 const SignatureDialog = lazy(() => import('./SignatureDialog'))
+const AuditPage = lazy(() => import('./AuditPage'))
 const TeamPage = lazy(() => import('./TeamPage'))
 const Agenda = lazy(() => import('./Agenda'))
 const ImportPage = lazy(() => import('./ImportPage'))
@@ -76,6 +78,7 @@ type Page =
       section?: 'plan' | 'record' | 'import'
     }
   | { name: 'profile' | 'team' }
+  | { name: 'audit'; from: 'profile' | 'team' | 'record'; childId?: string }
   | { name: 'reports' | 'finance'; childId: string | null }
   | {
       name: 'visit'
@@ -93,6 +96,7 @@ function Office({
 }) {
   const [local] = useState(() => (account ? null : portable()))
   const [data, set] = useState<Clinic>(() => account?.data ?? local!.data)
+  const [preview] = useState(() => (account ? null : demoHistory(data)))
   const [status, report] = useState<Status>(ok)
   const [signing, openSignature] = useState<DocumentRequest | null>(null)
   const [simulations] = useState<Simulation[]>(() => [])
@@ -180,6 +184,8 @@ function Office({
     if (local) {
       try {
         local.write(next)
+        if (reset) preview?.reset(next)
+        else preview?.change(draft.current, next)
       } catch (e) {
         report({ error: (e as Error).message, pending: 1, conflict: true })
       }
@@ -236,6 +242,16 @@ function Office({
     warn('')
     try {
       await downloadFile(data, account ? writer.revision : null, item)
+      if (preview) {
+        if (!item) preview.add({ kind: 'archive' })
+        else if ('childId' in item)
+          preview.add({
+            kind: 'documentPdf',
+            childId: item.childId,
+            ref: item.id,
+          })
+        else preview.add({ kind: 'recordPdf', childId: item.id, ref: item.id })
+      }
     } catch (e) {
       if (e instanceof RequestFailure && e.status === 401) {
         lock(true)
@@ -425,6 +441,7 @@ function Office({
             data={data}
             item={signing}
             simulations={simulations}
+            log={preview?.add}
             revision={account ? writer.revision : null}
             close={() => openSignature(null)}
             lock={() => lock(true)}
@@ -507,7 +524,7 @@ function Office({
             >
               <Brand logo={data.profile.logo} />
             </button>
-            {page.name !== 'team' && (
+            {page.name !== 'team' && page.name !== 'audit' && (
               <div className="kpis">
                 {counters.map(([label, value]) => (
                   <div className="kpi" key={label}>
@@ -518,7 +535,7 @@ function Office({
               </div>
             )}
             <div className="top-actions">
-              {page.name !== 'team' && (
+              {page.name !== 'team' && page.name !== 'audit' && (
                 <span className="co-saved" role="status">
                   {!pending && !status.error && local?.saved !== false && (
                     <Check size={15} />
@@ -562,6 +579,29 @@ function Office({
                 seed={() => change(pilotWithRecords(data.profile))}
               />
             )}
+            {page.name === 'audit' && (
+              <Suspense fallback={<p role="status">Abrindo auditoria…</p>}>
+                <AuditPage
+                  data={data}
+                  email={account?.email ?? ''}
+                  preview={preview}
+                  childId={page.childId}
+                  origin={
+                    page.from === 'record'
+                      ? 'Prontuário'
+                      : page.from === 'profile'
+                        ? 'Meu consultório'
+                        : 'Equipe'
+                  }
+                  back={() =>
+                    page.from === 'record'
+                      ? openRecord(page.childId!)
+                      : go({ name: page.from })
+                  }
+                  lock={() => lock(true)}
+                />
+              </Suspense>
+            )}
             {page.name === 'team' && (
               <Suspense fallback={<p role="status">Abrindo equipe…</p>}>
                 <TeamPage
@@ -569,6 +609,8 @@ function Office({
                   email={account?.email ?? ''}
                   revision={account ? writer.revision : null}
                   simulation={teamSimulation}
+                  log={preview?.add}
+                  audit={() => go({ name: 'audit', from: 'team' })}
                   disabled={busy}
                   waiting={waitTeam}
                   lock={() => lock(true)}
@@ -628,6 +670,13 @@ function Office({
               page.section === 'record' &&
               page.childId && (
                 <RecordPage
+                  audit={() =>
+                    go({
+                      name: 'audit',
+                      from: 'record',
+                      childId: page.childId!,
+                    })
+                  }
                   sign={sign}
                   key={page.childId}
                   data={data}
@@ -703,6 +752,7 @@ function Office({
             )}
             {page.name === 'profile' && (
               <Settings
+                audit={() => go({ name: 'audit', from: 'profile' })}
                 team={() => go({ name: 'team' })}
                 saving={busy}
                 exportData={() => void download()}

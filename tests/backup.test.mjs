@@ -93,6 +93,13 @@ test('cópia local e restauração isolada de todo o servidor', async (t) => {
   )
   await db.exec(`INSERT INTO google_calendars(owner,subject,credential,busy,synced_at)
     SELECT id,'calendario','teste','[{}]',1000 FROM accounts`)
+  const history = await db.query('SELECT * FROM audit_events ORDER BY seq')
+  assert.deepEqual(
+    history.rows.filter((e) => e.actor_role === 'family').map((e) => e.kind),
+    ['reply'],
+  )
+  assert.ok(history.rows.some((e) => e.kind === 'signed'))
+  assert.ok(history.rows.some((e) => e.kind === 'signedPdf'))
   await db.close()
   const control = join(original, 'global', 'pg_control')
   const sourceBefore = await readFile(control)
@@ -125,6 +132,22 @@ test('cópia local e restauração isolada de todo o servidor', async (t) => {
       await restoreBackup(backup, copy)
       assert.deepEqual(await readFile(control), sourceBefore)
       db = await openDatabase(copy)
+      const recovered = await db.query(
+        'SELECT * FROM audit_events ORDER BY seq',
+      )
+      assert.deepEqual(
+        recovered.rows.slice(0, history.rows.length),
+        history.rows,
+      )
+      assert.deepEqual(
+        recovered.rows
+          .slice(history.rows.length)
+          .map((e) => [e.kind, e.actor_role]),
+        [
+          ['linkRevoked', 'system'],
+          ['restored', 'system'],
+        ],
+      )
       const restored = createApi(db, Date.now)
       const calendars = await db.query(
         'SELECT credential,busy,synced_at FROM google_calendars',

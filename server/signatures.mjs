@@ -1,3 +1,4 @@
+import { logAudit } from './audit.mjs'
 import { randomUUID } from 'node:crypto'
 import { isAbsolute } from 'node:path'
 import { lstat } from 'node:fs/promises'
@@ -215,6 +216,7 @@ export function createSignatures(clock, settings) {
         throw stale()
       const state = await snapshot(tx, account, entry)
       if (state.context !== context) throw stale()
+      return state
     }
     entry.busy = true
     try {
@@ -227,7 +229,7 @@ export function createSignatures(clock, settings) {
       )
       // Evitar manter o banco bloqueado enquanto o OpenSSL trabalha.
       const copy = await authorized(async (tx, account) => {
-        await validate(tx, account)
+        const { item } = await validate(tx, account)
         const { rows } = await tx.query(
           `INSERT INTO signed_documents
         (owner,id,kind,document_id,code,source_digest,signed_digest,created_at,certificate,fingerprint,valid_until,bytes)
@@ -252,6 +254,11 @@ export function createSignatures(clock, settings) {
             409,
             'Esta via já foi assinada. Reabra o histórico.',
           )
+        await logAudit(tx, owner, at, {
+          kind: 'signed',
+          childId: kind === 'record' ? id : item.childId,
+          ref: id,
+        })
         return rows[0]
       })
       discard(ticket)
@@ -272,13 +279,20 @@ export function createSignatures(clock, settings) {
         !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(body.id)
       )
         throw missing()
-      if ((await currentClinic(tx, account.id)).revision !== body.revision)
-        throw changed()
+      const { revision, data } = await currentClinic(tx, account.id)
+      if (revision !== body.revision) throw changed()
       const { rows } = await tx.query(
-        'SELECT signed_digest AS digest,bytes FROM signed_documents WHERE owner=$1 AND id=$2',
+        'SELECT kind,document_id,signed_digest AS digest,bytes FROM signed_documents WHERE owner=$1 AND id=$2',
         [account.id, body.id],
       )
       const { bytes } = checked(rows[0])
+      const { kind, document_id: id } = rows[0]
+      const { item } = resolveDocument(data, kind, id)
+      await logAudit(tx, account.id, clock(), {
+        kind: 'signedPdf',
+        childId: kind === 'record' ? id : item.childId,
+        ref: id,
+      })
       return { pdf: Buffer.from(bytes).toString('base64') }
     })
   }

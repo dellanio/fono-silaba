@@ -181,6 +181,12 @@ export async function portalRequest(db, endpoint, body, clock) {
     const selection = `${publicColumns}, responded_at IS NOT NULL AS confirmed`
     // Se o papel ou a proteção de linhas deixar de valer, não ler nem alterar dados.
     const scope = `current_user='fono_portal' AND row_security_active('family_links') AND expires_at>$1`
+    // A primeira abertura precede a resposta, inclusive se elas chegarem juntas.
+    // Em caso de erro, a transação também desfaz a abertura.
+    if (!reply || valid)
+      await tx.query(`UPDATE family_links SET opened_at=$1 WHERE ${scope}`, [
+        now,
+      ])
     const { rows } =
       reply && valid
         ? await tx.query(
@@ -195,9 +201,6 @@ export async function portalRequest(db, endpoint, body, clock) {
     const [row] = rows
     if (reply && !valid)
       throw new ApiError(400, 'Escreva um comentário com até 300 caracteres.')
-    // Consulta e confirmação registram a abertura somente se válidas.
-    // O gatilho ignora links antigos e aberturas posteriores à primeira.
-    await tx.query(`UPDATE family_links SET opened_at=$1 WHERE ${scope}`, [now])
     return {
       ...row,
       task: sharedTask(row.task, row.task.summary),

@@ -2,6 +2,8 @@ import { randomUUID, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
 import { ApiError, digest, minuteLimit } from './access.mjs'
 import { familyRequest, listLinks, portalRequest } from './family.mjs'
 import { createSignatures, signedArchive } from './signatures.mjs'
+import { auditRequest, logAudit } from './audit.mjs'
+import { clinicEvents } from '../src/audit.ts'
 import { teamRequest } from './team.mjs'
 import { createCalendarService } from './calendar.mjs'
 import { promisify } from 'node:util'
@@ -103,12 +105,13 @@ async function authenticate(db, body, register, now, oldToken) {
         'INSERT INTO clinics(owner, payload) VALUES ($1, $2::jsonb)',
         [owner, JSON.stringify(data)],
       )
+    await logAudit(tx, owner, now, { kind: register ? 'registered' : 'login' })
     return { email, ...(await currentClinic(tx, owner)) }
   })
   return { cookie: tokenCookie(token), result }
 }
 
-async function update(tx, owner, { revision, opId, data }) {
+async function update(tx, owner, { revision, opId, data }, now) {
   if (
     !Number.isSafeInteger(revision) ||
     revision < 1 ||
@@ -172,6 +175,7 @@ async function update(tx, owner, { revision, opId, data }) {
     'INSERT INTO operations(owner, op_id, digest, revision) VALUES ($1,$2,$3,$4)',
     [owner, opId, fingerprint, saved.revision],
   )
+  await logAudit(tx, owner, now, clinicEvents(current.data, data))
   return { revision: Number(saved.revision) }
 }
 
@@ -197,7 +201,18 @@ export function createApi(db, clock, google = {}, signing = process.env) {
     }
     if (endpoint === 'logout') {
       if (token)
-        await db.query('DELETE FROM access_tokens WHERE digest=$1', [token])
+        await db.transaction(async (tx) => {
+          const {
+            rows: [session],
+          } = await tx.query(
+            'DELETE FROM access_tokens WHERE digest=$1 RETURNING owner,expires_at',
+            [token],
+          )
+          if (session && Number(session.expires_at) > now) {
+            await asOwner(tx, session.owner)
+            await logAudit(tx, session.owner, now, { kind: 'logout' })
+          }
+        })
       return { result: { ok: true }, cookie: tokenCookie('') }
     }
     if (!token) throw new ApiError(401, unauthorized)
@@ -229,6 +244,31 @@ export function createApi(db, clock, google = {}, signing = process.env) {
       return { result }
     }
     return authorized(async (tx, account) => {
+      if (endpoint === 'audit/list' || endpoint === 'audit/export')
+        return {
+          result: await auditRequest(
+            tx,
+            account,
+            body,
+            endpoint === 'audit/export',
+            now,
+          ),
+        }
+      // Chamada interna após renderizar o arquivo, sem rota pública para incluir eventos.
+      if (endpoint === 'file-ready') {
+        const { revision } = await currentClinic(tx, account.id)
+        if (revision !== body.revision) throw new ApiError(409, conflict)
+        await logAudit(tx, account.id, now, body.event)
+        return { result: { ok: true } }
+      }
+      if (
+        endpoint === 'family/create' ||
+        endpoint === 'family/revoke' ||
+        endpoint === 'data'
+      )
+        await tx.query("SELECT set_config('fono.audit_time',$1,true)", [
+          String(now),
+        ])
       if (endpoint.startsWith('team/'))
         return {
           result: await teamRequest(
@@ -269,7 +309,7 @@ export function createApi(db, clock, google = {}, signing = process.env) {
           423,
           'Sincronização em andamento. Tente salvar novamente em instantes.',
         )
-      return { result: await update(tx, account.id, body) }
+      return { result: await update(tx, account.id, body, now) }
     })
   }
 }

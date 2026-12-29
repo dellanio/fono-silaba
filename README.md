@@ -1,14 +1,22 @@
-# Fono infantil • Piloto local 1.3
+# Fono infantil • Piloto local 1.4
 
 O sistema reúne agenda, ficha, prontuário, plano individual, sessão, relatórios de evolução, atividades para casa e financeiro para fonoaudiólogos infantis autônomos e pequenos consultórios. O painel segue o [Fern Vitals](https://templates.dellanio.com/?t=fern-vitals) e mantém o modelo A, com as metas na mesma lista. O nome é provisório. Use somente casos fictícios.
 
 ## Experimentar sem instalação
 
-No repositório, use `npm ci` e `npm run build` para gerar a prévia na pasta `dist/`. No pacote pronto, abra `Fono_Infantil_1.3.html` diretamente no navegador. Se o visualizador de arquivos bloquear a interação, baixe o HTML e use um navegador atualizado. Esta prévia funciona sem instalar nada. Não pede conta. As alterações ficam nesse navegador se ele permitir o armazenamento local. Uma cópia nova do HTML não leva as alterações com ela.
+No repositório, use `npm ci` e `npm run build` para gerar a prévia na pasta `dist/`. No pacote pronto, abra `Fono_Infantil_1.4.html` diretamente no navegador. Se o visualizador de arquivos bloquear a interação, baixe o HTML e use um navegador atualizado. Esta prévia funciona sem instalar nada. Não pede conta. As alterações ficam nesse navegador se ele permitir o armazenamento local. Uma cópia nova do HTML não leva as alterações com ela.
 
 ### Escolher o tema
 
 Clique no ícone de paleta ao lado do avatar ou abra **Meu consultório → Aparência**. Escolha **Jardim de menta**, **Céu de lavanda** ou **Sol de pêssego**. A preferência fica no navegador. As cores dos documentos emitidos permanecem as mesmas.
+
+### Auditoria na versão 1.4
+
+1. Como titular, abra **Equipe → Auditoria** ou **Meu consultório → Auditoria**. Pelo botão **Auditoria** no prontuário, a lista já vem filtrada pela criança.
+2. Em **Área**, escolha **Família** e use **Aplicar filtros**. Abra um registro para ver o horário e a referência do link. Compare a criação, a primeira abertura e o retorno da família.
+3. Use **Exportar CSV** e confira a quantidade antes de **Baixar CSV**. Os nomes ficam de fora por padrão.
+
+O HTML mostra uma simulação que recomeça ao recarregar a página. No servidor local, o histórico permanece no banco e começa com as operações da versão 1.4. O [guia de auditoria](docs/auditoria.md) explica quais ações aparecem, como testar o isolamento entre contas e o que falta validar antes de usar dados reais.
 
 ### Equipe e agenda por profissional na versão 1.3
 
@@ -109,7 +117,7 @@ O relatório para a escola omite o nascimento. Todos os modelos trazem o nome da
 4. Em **Atividade para casa**, escolha o responsável, revise e gere o acesso de teste e use **Ver como família**. A confirmação **Fizemos** e o comentário aparecem na ficha. Nenhuma mensagem é enviada, e o acesso não abre em outro dispositivo.
 5. No exemplo de Bento Costa, entre na ficha e observe que **Iniciar sessão** está indisponível. Preencha **Registrar consentimento** com dados de teste e salve. Agora é possível iniciar o atendimento.
 6. Em **Agenda**, escolha **Presença** para Caio Ramos. Selecione **Falta justificada** e salve. Use **Agendar reposição** e escolha um horário posterior livre. O horário original só passa a **Reposta** quando a reposição recebe presença manual ou sua evolução é finalizada. A presença manual deixa a evolução pendente.
-7. Para repetir o roteiro na prévia, use **Meu consultório → Restaurar exemplo**. A confirmação substitui as alterações locais da prévia 1.3.
+7. Para repetir o roteiro na prévia, use **Meu consultório → Restaurar exemplo**. A confirmação substitui as alterações locais da prévia 1.4.
 
 ## Testar o consultório com login
 
@@ -142,12 +150,13 @@ Consulte o [guia de backup e restauração](docs/backup-local.md). O backup de t
 
 ## Limites do piloto
 
-O servidor fica no computador local e usa PostgreSQL incorporado por PGlite. O banco é separado por conta, com uma linha de dados clínicos por consultório e vias assinadas em tabela própria. Há um limite de 4 MiB por pedido de salvamento, incluindo a ficha, o histórico, os anexos, os modelos e o logotipo. Se o navegador não puder salvar, aparecerá **Só nesta aba**. Exporte os dados antes de fechar. O servidor local não fornece hospedagem, verificação de e-mail, recuperação de senha nem backup gerenciado. O navegador pode excluir os dados da prévia. A prévia 1.3 usa armazenamento próprio e não importa as alterações de prévias anteriores. Faça uma cópia com o servidor parado antes de abrir um banco anterior na nova versão. Evoluções finalizadas sem cobrança aparecem como pendências para vinculação manual.
+O servidor fica no computador local e usa PostgreSQL incorporado por PGlite. O banco é separado por conta, com uma linha de dados clínicos por consultório e vias assinadas em tabela própria. Há um limite de 4 MiB por pedido de salvamento, incluindo a ficha, o histórico, os anexos, os modelos e o logotipo. Se o navegador não puder salvar, aparecerá **Só nesta aba**. Exporte os dados antes de fechar. O servidor local não fornece hospedagem, verificação de e-mail, recuperação de senha nem backup gerenciado. O navegador pode excluir os dados da prévia. A prévia 1.4 usa armazenamento próprio e não importa as alterações de prévias anteriores. Faça uma cópia com o servidor parado antes de abrir um banco anterior na nova versão. Evoluções finalizadas sem cobrança aparecem como pendências para vinculação manual.
 
 Use uma conta de teste para o Google Agenda. Ao confirmar a sincronização no servidor, os eventos são gravados na conta Google conectada. Não use dados de pacientes. O consentimento é simulado. O portal do servidor aceita acessos locais. A prévia HTML simula o portal no próprio navegador. Não há endereço público. O lembrete da agenda pode abrir o WhatsApp sob comando da profissional. Ele não inclui o link local da atividade. Os documentos são demonstrativos, sem valor clínico ou fiscal. A assinatura é experimental e ainda requer validação externa com certificado ICP-Brasil. Não há pagamento real, emissão fiscal ou envio automático. Os PDFs usam fontes locais com caracteres latinos. Caracteres ausentes, como alguns emojis, aparecem como ponto de interrogação.
 
 ## Referências
 
+- [Auditoria do consultório](docs/auditoria.md)
 - [Equipe, permissões e agenda por profissional](docs/equipe.md)
 - [Assinatura digital e histórico de vias](docs/assinatura-digital.md)
 - [Google Agenda e sincronização manual](docs/google-agenda.md)

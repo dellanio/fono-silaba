@@ -19,6 +19,8 @@ const routes = new Map([
   ['/api/logout', 'POST'],
   ['/api/me', 'GET'],
   ['/api/data', 'PUT'],
+  ['/api/audit/list', 'POST'],
+  ['/api/audit/export', 'POST'],
   ...['status', 'connect', 'finish', 'review', 'apply', 'disconnect'].map(
     (action) => ['/api/calendar/' + action, 'POST'],
   ),
@@ -26,9 +28,16 @@ const routes = new Map([
     '/api/signatures/' + action,
     'POST',
   ]),
-  ...['list', 'invite', 'accept', 'revoke', 'leave', 'board', 'apply'].map(
-    (action) => ['/api/team/' + action, 'POST'],
-  ),
+  ...[
+    'list',
+    'invite',
+    'accept',
+    'revoke',
+    'leave',
+    'board',
+    'check',
+    'apply',
+  ].map((action) => ['/api/team/' + action, 'POST']),
   ['/api/family/list', 'POST'],
   ['/api/family/create', 'POST'],
   ['/api/family/revoke', 'POST'],
@@ -181,6 +190,10 @@ export async function startLocal({
             )
           if (!docRoute) {
             const archive = await exportClinic(data, fonts, links, signed)
+            await api('file-ready', req.headers.cookie, {
+              revision,
+              event: { kind: 'archive' },
+            })
             res.writeHead(200, {
               'Content-Type': 'application/zip',
               'Content-Disposition': 'attachment; filename="Consultorio.zip"',
@@ -200,6 +213,14 @@ export async function startLocal({
           const bytes = fullRecord
             ? await renderMedicalRecord(data, id, fonts, links)
             : await renderDocument(record, fonts)
+          await api('file-ready', req.headers.cookie, {
+            revision,
+            event: {
+              kind: fullRecord ? 'recordPdf' : 'documentPdf',
+              childId: fullRecord ? id : record.childId,
+              ref: id,
+            },
+          })
           res.writeHead(200, {
             'Content-Type': 'application/pdf',
             'Content-Disposition':
@@ -210,6 +231,7 @@ export async function startLocal({
         if (routes.get(pathname) !== req.method)
           throw new ApiError(404, 'Operação indisponível.')
         const small =
+          pathname.startsWith('/api/audit/') ||
           pathname.startsWith('/api/portal/') ||
           pathname.startsWith('/api/family/') ||
           pathname.startsWith('/api/signatures/') ||

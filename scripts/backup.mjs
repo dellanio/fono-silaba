@@ -176,12 +176,15 @@ export async function restoreBackup(source, destination) {
         if (invalid.rows.length)
           throw new BackupError('Via assinada inconsistente.')
         await tx.exec(
-          `DELETE FROM access_tokens;
+          `SET LOCAL fono.restoring='yes';
+           DELETE FROM access_tokens;
            UPDATE family_links SET revoked = true WHERE NOT revoked;
            UPDATE team_members SET status='revoked', digest=NULL,
              revoked_at=(extract(epoch FROM clock_timestamp())*1000)::bigint
              WHERE status IN ('pending','active');
-           UPDATE google_calendars SET credential=NULL, busy='[]', synced_at=NULL;`,
+           UPDATE google_calendars SET credential=NULL, busy='[]', synced_at=NULL;
+           INSERT INTO audit_events(owner,occurred_at,actor_role,kind)
+             SELECT owner,(extract(epoch FROM clock_timestamp())*1000)::bigint,'system','restored' FROM clinics;`,
         )
       })
     } finally {

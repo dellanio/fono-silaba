@@ -8,6 +8,8 @@ A partir da versão 1.2, o backup inclui as vias assinadas. A restauração conf
 
 A partir da versão 1.3, a restauração encerra os vínculos da equipe e invalida convites pendentes apenas na cópia restaurada. Horários, rascunhos e autoria das evoluções permanecem no consultório. Confira [como resolver pendências e convidar novamente](equipe.md) antes de retomar os atendimentos.
 
+A partir da versão 1.4, o backup inclui o [histórico de auditoria](auditoria.md). Na cópia restaurada, o sistema acrescenta um registro de restauração por consultório e registra as revogações dos links de família que ainda estavam habilitados. O ZIP do perfil e o CSV da auditoria têm finalidades distintas e nenhum substitui o backup.
+
 ## Criar uma cópia
 
 1. Na versão com servidor, aguarde a indicação de que as alterações foram salvas. Pare o servidor com Ctrl + C e aguarde o encerramento completo. Mantenha-o parado durante a operação.
