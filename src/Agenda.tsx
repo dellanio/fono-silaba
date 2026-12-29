@@ -2,7 +2,10 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowUpRight,
   Bell,
+  CalendarClock,
   CalendarDays,
+  CalendarSync,
+  LockKeyhole,
   CalendarPlus,
   Check,
   ChevronLeft,
@@ -40,8 +43,11 @@ import {
 import Reminder from './Reminder.tsx'
 import { canRemind } from './reminder.ts'
 import './agenda.css'
+import CalendarPanel, { calendarState } from './CalendarPanel'
+import type { CalendarController, CalendarTime } from './calendarTypes.ts'
 
 export type AgendaProps = {
+  calendar?: CalendarController
   data: Clinic
   bookFor: string | null
   initialDate: string
@@ -50,7 +56,13 @@ export type AgendaProps = {
   select: (childId: string | null, create?: boolean) => void
 }
 type Panel =
-  | { kind: 'new'; childId?: string; absence?: Appointment }
+  | {
+      kind: 'new'
+      childId?: string
+      absence?: Appointment
+      moving?: Appointment
+    }
+  | { kind: 'calendar' }
   | { kind: 'status'; slot: Appointment }
   | { kind: 'reminder'; id: string }
 type Status = Appointment['status']
@@ -76,12 +88,78 @@ function rangeTitle(first: string, last: string) {
         format(last, true)
 }
 
+const minuteOfDay = (time: string) =>
+  Number(time.slice(0, 2)) * 60 + Number(time.slice(3))
+function busyEnd(a: CalendarTime) {
+  const end = minuteOfDay(a.time) + a.duration
+  return (
+    String(Math.floor(end / 60)).padStart(2, '0') +
+    ':' +
+    String(end % 60).padStart(2, '0')
+  )
+}
+
+export function busyDuring(
+  busy: CalendarTime[],
+  slot: CalendarTime,
+  weeks: number,
+) {
+  if (
+    !busy.length ||
+    !slot.date ||
+    !slot.time ||
+    slot.duration < 1 ||
+    !Number.isInteger(weeks) ||
+    weeks < 1 ||
+    weeks > 52 ||
+    slot.date.length !== 10 ||
+    slot.date > '9998-12-31' ||
+    !Number.isFinite(Date.parse(slot.date))
+  )
+    return
+  const start = minuteOfDay(slot.time)
+  const dates = new Set(
+    Array.from({ length: weeks }, (_, i) => plusDays(slot.date, i * 7)),
+  )
+  return busy.find((item) => {
+    const occupied = minuteOfDay(item.time)
+    return (
+      dates.has(item.date) &&
+      occupied < start + slot.duration &&
+      start < occupied + item.duration
+    )
+  })
+}
+
+export function rescheduledSlots(
+  appointments: Appointment[],
+  moving: Appointment,
+  next: Appointment,
+) {
+  const current = appointments.find((a) => a.id === moving.id)
+  if (!current || current.status !== 'scheduled')
+    throw Error('O horário mudou. Confira a agenda novamente.')
+  const { date, time, duration } = next
+  if (
+    current.date === date &&
+    current.time === time &&
+    current.duration === duration
+  )
+    throw Error('Altere a data, o início ou a duração.')
+  return [
+    ...setAttendance(appointments, current.id, 'cancelled'),
+    { ...current, id: next.id, date, time, duration },
+  ]
+}
+
 function Dialog({
+  calendar,
   title,
   close,
   children,
 }: {
   title: string
+  calendar?: CalendarController
   close: () => void
   children: ReactNode
 }) {
@@ -93,9 +171,11 @@ function Dialog({
   }, [])
   return (
     <dialog
-      className="sch-dialog"
+      className={calendar ? 'sch-dialog gc-modal' : 'sch-dialog'}
       ref={ref}
-      onCancel={close}
+      onCancel={(e) =>
+        calendar?.pending && !calendar.demo ? e.preventDefault() : close()
+      }
       aria-labelledby="sch-title"
     >
       <div className="sch-row">
@@ -105,6 +185,7 @@ function Dialog({
           type="button"
           onClick={close}
           aria-label="Fechar"
+          disabled={calendar?.pending && !calendar.demo}
         >
           <X size={19} />
         </button>
@@ -115,6 +196,7 @@ function Dialog({
 }
 
 function BookingForm({
+  busy,
   children,
   appointments,
   panel,
@@ -123,23 +205,28 @@ function BookingForm({
   close,
 }: {
   children: Child[]
+  busy: CalendarTime[]
   appointments: Appointment[]
   panel: Extract<Panel, { kind: 'new' }>
   day: string
   submit: (slots: Appointment[]) => void
   close: () => void
 }) {
-  const { absence } = panel
-  const [patient, choose] = useState(absence?.childId ?? panel.childId ?? '')
+  const { absence, moving } = panel
+  const [patient, choose] = useState(
+    moving?.childId ?? absence?.childId ?? panel.childId ?? '',
+  )
   const [date, setDate] = useState(
     absence
       ? today() > absence.date
         ? today()
         : plusDays(absence.date, 1)
-      : day,
+      : (moving?.date ?? day),
   )
-  const [manualTime, setTime] = useState<string | null>(null)
-  const [duration, setDuration] = useState(String(absence?.duration ?? 45))
+  const [manualTime, setTime] = useState<string | null>(moving?.time ?? null)
+  const [duration, setDuration] = useState(
+    String(moving?.duration ?? absence?.duration ?? 45),
+  )
   const [weekly, toggle] = useState(false)
   const [weeks, count] = useState('4')
   const [error, show] = useState('')
@@ -148,6 +235,11 @@ function BookingForm({
   const time =
     manualTime ??
     suggestTime(appointments, date, Number(duration), total, absence?.time)
+  const occupied = busyDuring(
+    busy,
+    { date, time, duration: Number(duration) },
+    total,
+  )
   const preview =
     weekly &&
     Number.isInteger(total) &&
@@ -158,7 +250,13 @@ function BookingForm({
     date <= '9998-12-31'
   return (
     <Dialog
-      title={absence ? 'Agendar reposição' : 'Novo horário'}
+      title={
+        moving
+          ? 'Remarcar horário'
+          : absence
+            ? 'Agendar reposição'
+            : 'Novo horário'
+      }
       close={close}
     >
       <form
@@ -173,7 +271,7 @@ function BookingForm({
                 time,
                 duration: Number(duration),
                 status: 'scheduled',
-                replacementFor: absence?.id ?? null,
+                replacementFor: moving?.replacementFor ?? absence?.id ?? null,
               },
               total,
               uid,
@@ -187,7 +285,13 @@ function BookingForm({
         }}
         onChange={() => show('')}
       >
-        {absence ? (
+        {moving ? (
+          <p className="sch-note">
+            <strong>{matches?.name}</strong>
+            <br />O horário de {prettyDate(moving.date)} às {moving.time} será
+            cancelado ao confirmar a nova reserva.
+          </p>
+        ) : absence ? (
           <p className="sch-note">
             <strong>{matches?.name}</strong>
             <br />
@@ -245,7 +349,7 @@ function BookingForm({
             />
           </label>
         </div>
-        {!absence && (
+        {!absence && !moving && (
           <label className="sch-check">
             <input
               type="checkbox"
@@ -276,6 +380,13 @@ function BookingForm({
             )}
           </>
         )}
+        {occupied && (
+          <p className="sch-alert" role="status">
+            Há um compromisso no Google Agenda em {prettyDate(occupied.date)},
+            das {occupied.time} às {busyEnd(occupied)}. Você pode salvar no
+            consultório, mas precisará resolver o conflito para sincronizar.
+          </p>
+        )}
         {matches && !matches.consent && (
           <p className="sch-note">
             Antes de iniciar a sessão, registre o consentimento na ficha.
@@ -288,11 +399,13 @@ function BookingForm({
         )}
         <button className="sch-btn sch-dark" type="submit">
           <CalendarPlus size={18} />
-          {absence
-            ? 'Confirmar reposição'
-            : preview
-              ? 'Agendar ' + total + ' horários'
-              : 'Agendar'}
+          {moving
+            ? 'Confirmar remarcação'
+            : absence
+              ? 'Confirmar reposição'
+              : preview
+                ? 'Agendar ' + total + ' horários'
+                : 'Agendar'}
         </button>
       </form>
     </Dialog>
@@ -397,6 +510,7 @@ function StatusForm({
 }
 
 export default function Agenda({
+  calendar,
   data,
   bookFor,
   initialDate,
@@ -418,7 +532,11 @@ export default function Agenda({
   }, [clock])
   const [day, setDay] = useState(initialDate || now)
   const [panel, open] = useState<Panel | null>(
-    bookFor ? { kind: 'new', childId: bookFor } : null,
+    bookFor
+      ? { kind: 'new', childId: bookFor }
+      : !calendar?.pending && (calendar?.notice || calendar?.error)
+        ? { kind: 'calendar' }
+        : null,
   )
   const [note, notify] = useState('')
   const [dateDraft, editDate] = useState<string | null>(null)
@@ -453,7 +571,13 @@ export default function Agenda({
   const current = appointments
     .filter((a) => a.date >= monday && a.date <= sunday)
     .sort(orderByDate)
-  const rows = current.filter((a) => a.date === day)
+  const busy = calendar?.connected ? calendar.busy : []
+  const rows: (Appointment | CalendarTime)[] = [
+    ...current.filter((a) => a.date === day),
+    ...busy
+      .filter((a) => a.date === day)
+      .map(({ date, time, duration }) => ({ date, time, duration })),
+  ].sort((a, b) => a.time.localeCompare(b.time))
   const count = (status: Status) =>
     current.filter((a) => a.status === status).length
   const jump = (date: string) => {
@@ -464,7 +588,10 @@ export default function Agenda({
   }
   const book = () =>
     eligible.length ? open({ kind: 'new' }) : select(null, !children.length)
-  const close = () => open(null)
+  const close = () => {
+    if (panel?.kind === 'calendar') calendar?.clear()
+    open(null)
+  }
   const apply = (next: Appointment[], message: string) => {
     validateSchedule(next, children, visits, appointments)
     save(next)
@@ -472,6 +599,14 @@ export default function Agenda({
     close()
   }
   const submit = (added: Appointment[]) => {
+    if (panel?.kind === 'new' && panel.moving) {
+      apply(
+        rescheduledSlots(appointments, panel.moving, added[0]),
+        'Horário remarcado.',
+      )
+      setDay(added[0].date)
+      return
+    }
     apply(
       [...appointments, ...added],
       added.length > 1
@@ -487,6 +622,20 @@ export default function Agenda({
     <section className="sch-page">
       <div className="sch-row sch-title">
         <h1>Agenda</h1>
+        {calendar && (
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            className="sch-btn gc-open"
+            disabled={calendar.pending}
+            onClick={() => open({ kind: 'calendar' })}
+          >
+            <CalendarSync size={19} />
+            <span>
+              Google Agenda<small>{calendarState(calendar)}</small>
+            </span>
+          </button>
+        )}
         <button className="sch-btn sch-dark" onClick={book}>
           <Plus size={18} />
           {eligible.length
@@ -496,6 +645,16 @@ export default function Agenda({
               : 'Cadastrar criança'}
         </button>
       </div>
+      {calendar &&
+        panel?.kind !== 'calendar' &&
+        (calendar.error || calendar.notice) && (
+          <p
+            className={calendar.error ? 'sch-alert' : 'sch-saved'}
+            role={calendar.error ? 'alert' : 'status'}
+          >
+            {calendar.error || calendar.notice}
+          </p>
+        )}
       <div className="sch-layout">
         <div>
           <section className="sch-calendar" aria-label="Semana">
@@ -524,10 +683,11 @@ export default function Agenda({
             <div className="sch-week">
               {week.map(({ date, label }) => {
                 const n = booked.filter((a) => a.date === date).length
+                const occupied = busy.some((a) => a.date === date)
                 return (
                   <button
                     key={date}
-                    className="sch-day"
+                    className={occupied ? 'sch-day gc-day' : 'sch-day'}
                     onClick={() => jump(date)}
                     aria-current={date === now ? 'date' : undefined}
                     aria-pressed={date === day}
@@ -537,7 +697,8 @@ export default function Agenda({
                       prettyDate(date) +
                       ', ' +
                       n +
-                      (n === 1 ? ' horário' : ' horários')
+                      (n === 1 ? ' horário' : ' horários') +
+                      (occupied ? ', com compromisso no Google Agenda' : '')
                     }
                   >
                     <span>{label}</span>
@@ -597,6 +758,22 @@ export default function Agenda({
               </section>
             )}
             {rows.map((a) => {
+              if (!('childId' in a))
+                return (
+                  <article
+                    key={'busy-' + a.date + a.time}
+                    className="sch-slot gc-busy"
+                  >
+                    <div className="sch-time">
+                      <strong>{a.time}</strong>
+                      <small>até {busyEnd(a)}</small>
+                    </div>
+                    <span className="sch-inline">
+                      <LockKeyhole size={16} />
+                      Ocupado · Google Agenda
+                    </span>
+                  </article>
+                )
               const c = byChild.get(a.childId)!
               const session = sessions.get(a.id)
               const source = a.replacementFor
@@ -636,6 +813,18 @@ export default function Agenda({
                       <span className={'sch-status sch-' + a.status}>
                         {statusName[a.status]}
                       </span>
+                      {canEdit && !session && a.status === 'scheduled' && (
+                        <button
+                          type="button"
+                          className="sch-link gc-remarcar"
+                          aria-haspopup="dialog"
+                          aria-label={'Remarcar ' + c.name + ' às ' + a.time}
+                          onClick={() => open({ kind: 'new', moving: a })}
+                        >
+                          <CalendarClock size={15} />
+                          Remarcar
+                        </button>
+                      )}
                       {!session && canRemind(a, c, clock) && (
                         <button
                           type="button"
@@ -796,8 +985,14 @@ export default function Agenda({
           </section>
         </aside>
       </div>
+      {panel?.kind === 'calendar' && calendar && (
+        <Dialog title="Google Agenda" close={close} calendar={calendar}>
+          <CalendarPanel calendar={calendar} data={data} />
+        </Dialog>
+      )}
       {panel?.kind === 'new' && (
         <BookingForm
+          busy={busy}
           appointments={appointments}
           panel={panel}
           day={day}

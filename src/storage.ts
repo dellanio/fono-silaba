@@ -18,7 +18,9 @@ export async function api<T>(path: string, body?: object): Promise<T> {
       credentials: path.startsWith('portal/') ? 'omit' : 'same-origin',
       method: body ? (path === 'data' ? 'PUT' : 'POST') : 'GET',
       headers: { 'Content-Type': 'application/json', 'X-Fono': '1' },
-      signal: AbortSignal.timeout(18000),
+      signal: AbortSignal.timeout(
+        path.startsWith('calendar/') ? 120000 : 18000,
+      ),
       body: body ? JSON.stringify(body) : undefined,
     })
   } catch {
@@ -77,6 +79,19 @@ export function changesQueue(
       update()
       return flush()
     },
+    adopt(expected: number, next: number) {
+      if (
+        entries.length ||
+        revision !== expected ||
+        !Number.isSafeInteger(next) ||
+        next < expected
+      )
+        throw new RequestFailure(
+          'A agenda foi alterada. Recarregue o consultório.',
+          409,
+        )
+      revision = next
+    },
     get revision() {
       return revision
     },
@@ -86,7 +101,7 @@ export function changesQueue(
   }
 }
 
-const key = 'fono.fern.preview.10'
+const key = 'fono.fern.preview.11'
 const conflictText =
   'Os dados foram alterados em outra aba. Salve uma cópia antes de recarregar.'
 export function portable() {

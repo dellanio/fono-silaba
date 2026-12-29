@@ -19,6 +19,9 @@ const routes = new Map([
   ['/api/logout', 'POST'],
   ['/api/me', 'GET'],
   ['/api/data', 'PUT'],
+  ...['status', 'connect', 'finish', 'review', 'apply', 'disconnect'].map(
+    (action) => ['/api/calendar/' + action, 'POST'],
+  ),
   ['/api/family/list', 'POST'],
   ['/api/family/create', 'POST'],
   ['/api/family/revoke', 'POST'],
@@ -89,6 +92,14 @@ function checkRequest(req, port) {
   const { host, origin } = req.headers
   const local = host === '127.0.0.1:' + port || host === 'localhost:' + port
   const changes = req.method !== 'GET'
+  // A navegação de retorno só carrega uma página estática. A troca do código
+  // exige POST local com sessão SameSite=Strict e estado de uso único.
+  if (
+    local &&
+    req.method === 'GET' &&
+    req.url.split('?')[0] === '/api/calendar/callback'
+  )
+    return
   if (
     !local ||
     ((changes || origin) && origin !== 'http://' + host) ||
@@ -102,6 +113,7 @@ export async function startLocal({
   port = 3210,
   directory = defaultDirectory,
   clock = Date.now,
+  google,
 } = {}) {
   let api
   const server = createServer(
@@ -120,6 +132,21 @@ export async function startLocal({
         checkRequest(req, req.socket.localPort)
         if (!api) throw new ApiError(503, 'Aguarde o início do consultório.')
         const pathname = req.url.split('?')[0]
+        if (req.method === 'GET' && pathname === '/api/calendar/callback') {
+          res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
+          return res.end(
+            '<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Google Agenda</title><body><p role="status">Concluindo a conexão com o Google Agenda…</p><script src="/api/calendar/return.js"></script></body></html>',
+          )
+        }
+        if (req.method === 'GET' && pathname === '/api/calendar/return.js') {
+          const script = await readFile(
+            new URL('./calendarReturn.js', import.meta.url),
+          )
+          res.writeHead(200, {
+            'Content-Type': 'text/javascript; charset=utf-8',
+          })
+          return res.end(script)
+        }
         if (req.method === 'GET' && !pathname.startsWith('/api/'))
           return await serve(pathname, res)
         const docRoute =
@@ -176,7 +203,8 @@ export async function startLocal({
           throw new ApiError(404, 'Operação indisponível.')
         const small =
           pathname.startsWith('/api/portal/') ||
-          pathname.startsWith('/api/family/')
+          pathname.startsWith('/api/family/') ||
+          pathname.startsWith('/api/calendar/')
         const body =
           req.method === 'GET'
             ? null
@@ -185,6 +213,7 @@ export async function startLocal({
           pathname.slice(5),
           req.headers.cookie,
           body,
+          'http://' + req.headers.host,
         )
         if (cookie) res.setHeader('Set-Cookie', cookie)
         json(res, 200, result)
@@ -207,7 +236,7 @@ export async function startLocal({
   let db
   try {
     db = await openDatabase(directory)
-    api = createApi(db, clock)
+    api = createApi(db, clock, google)
   } catch (error) {
     server.close()
     throw error

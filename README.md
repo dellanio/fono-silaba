@@ -1,14 +1,23 @@
-# Fono infantil • Piloto local 1.0
+# Fono infantil • Piloto local 1.1
 
 O sistema reúne agenda, ficha, prontuário, plano individual, sessão, relatórios de evolução, atividades para casa e financeiro para fonoaudiólogos infantis autônomos. O painel segue o [Fern Vitals](https://templates.dellanio.com/?t=fern-vitals) e mantém o modelo A, com as metas na mesma lista. O nome é provisório. Use somente casos fictícios.
 
 ## Experimentar sem instalação
 
-No repositório, use `npm ci` e `npm run build` para gerar a prévia na pasta `dist/`. No pacote pronto, abra `Fono_Infantil_1.0.html` diretamente no navegador. Se o visualizador de arquivos bloquear a interação, baixe o HTML e use um navegador atualizado. Esta prévia funciona sem instalar nada. Não pede conta. As alterações ficam nesse navegador se ele permitir o armazenamento local. Uma cópia nova do HTML não leva as alterações com ela.
+No repositório, use `npm ci` e `npm run build` para gerar a prévia na pasta `dist/`. No pacote pronto, abra `Fono_Infantil_1.1.html` diretamente no navegador. Se o visualizador de arquivos bloquear a interação, baixe o HTML e use um navegador atualizado. Esta prévia funciona sem instalar nada. Não pede conta. As alterações ficam nesse navegador se ele permitir o armazenamento local. Uma cópia nova do HTML não leva as alterações com ela.
 
 ### Escolher o tema
 
 Clique no ícone de paleta ao lado do avatar ou abra **Meu consultório → Aparência**. Escolha **Jardim de menta**, **Céu de lavanda** ou **Sol de pêssego**. A preferência fica no navegador. As cores dos documentos emitidos permanecem as mesmas.
+
+### Google Agenda na versão 1.1
+
+1. Na prévia HTML, abra **Agenda → Google Agenda → Iniciar simulação**. Escolha **Ocupado** ou **Atendimento**. A prévia simula o calendário no navegador e não se conecta a uma conta Google.
+2. Use **Conferir alterações**. A primeira conferência do exemplo original mostra sete horários para enviar e um compromisso externo às 12h30. Marque a revisão e escolha **Confirmar sincronização**.
+3. Selecione **Simular mudança no Google**. Confira o horário original e a nova data, confirme e abra o dia indicado na agenda. Na simulação seguinte, confira um cancelamento. A simulação dura até recarregar o HTML. Os horários locais confirmados persistem se o navegador permitir.
+4. Para remarcar no consultório, escolha **Remarcar** em um agendamento sem sessão iniciada. O sistema preserva o horário cancelado e cria o novo. Os conflitos aparecem na conferência e ficam fora da sincronização.
+
+A conexão com uma conta Google de teste exige o servidor local configurado. A sincronização é manual, cobre a agenda principal por 30 dias a partir de hoje e usa o horário de São Paulo. A profissional revisa cada lote. Novos compromissos pessoais aparecem como ocupados. Consulte o [guia de configuração e validação do Google Agenda](docs/google-agenda.md).
 
 ### Importação e prontuário na versão 1.0
 
@@ -83,7 +92,7 @@ O relatório para a escola omite o nascimento. Todos os modelos trazem o nome da
 4. Em **Atividade para casa**, escolha o responsável, revise e gere o acesso de teste e use **Ver como família**. A confirmação **Fizemos** e o comentário aparecem na ficha. Nenhuma mensagem é enviada, e o acesso não abre em outro dispositivo.
 5. No exemplo de Bento Costa, entre na ficha e observe que **Iniciar sessão** está indisponível. Preencha **Registrar consentimento** com dados de teste e salve. Agora é possível iniciar o atendimento.
 6. Em **Agenda**, escolha **Presença** para Caio Ramos. Selecione **Falta justificada** e salve. Use **Agendar reposição** e escolha um horário posterior livre. O horário original só passa a **Reposta** quando a reposição recebe presença manual ou sua evolução é finalizada. A presença manual deixa a evolução pendente.
-7. Para repetir o roteiro na prévia, use **Meu consultório → Restaurar exemplo**. A confirmação substitui as alterações locais da prévia 1.0.
+7. Para repetir o roteiro na prévia, use **Meu consultório → Restaurar exemplo**. A confirmação substitui as alterações locais da prévia 1.1.
 
 ## Testar o consultório com login
 
@@ -116,11 +125,13 @@ Consulte o [guia de backup e restauração](docs/backup-local.md). O backup de t
 
 ## Limites do piloto
 
-O servidor fica no computador local e usa PostgreSQL incorporado por PGlite. O banco é separado por conta, com uma linha de dados por consultório. Há um limite de 4 MiB por pedido de salvamento, incluindo a ficha, o histórico, os anexos, os modelos e o logotipo. Se o navegador não puder salvar, aparecerá **Só nesta aba**. Exporte os dados antes de fechar. O servidor local não fornece hospedagem, verificação de e-mail, recuperação de senha nem backup gerenciado. O navegador pode excluir os dados da prévia. A prévia 1.0 usa armazenamento próprio e não importa as alterações de prévias anteriores. Faça uma cópia com o servidor parado antes de abrir um banco anterior na nova versão. Evoluções finalizadas sem cobrança aparecem como pendências para vinculação manual.
+O servidor fica no computador local e usa PostgreSQL incorporado por PGlite. O banco é separado por conta, com uma linha de dados por consultório. Há um limite de 4 MiB por pedido de salvamento, incluindo a ficha, o histórico, os anexos, os modelos e o logotipo. Se o navegador não puder salvar, aparecerá **Só nesta aba**. Exporte os dados antes de fechar. O servidor local não fornece hospedagem, verificação de e-mail, recuperação de senha nem backup gerenciado. O navegador pode excluir os dados da prévia. A prévia 1.1 usa armazenamento próprio e não importa as alterações de prévias anteriores. Faça uma cópia com o servidor parado antes de abrir um banco anterior na nova versão. Evoluções finalizadas sem cobrança aparecem como pendências para vinculação manual.
 
-Não use dados de pacientes. O consentimento é simulado. O portal do servidor aceita acessos locais. A prévia HTML simula o portal no próprio navegador. Não há endereço público. O lembrete da agenda pode abrir o WhatsApp sob comando da profissional. Ele não inclui o link local da atividade. Os documentos são demonstrativos, sem valor clínico ou fiscal. Não há pagamento real, assinatura eletrônica, emissão fiscal ou envio automático. Os PDFs usam fontes locais com caracteres latinos. Caracteres ausentes, como alguns emojis, aparecem como ponto de interrogação.
+Use uma conta de teste para o Google Agenda. Ao confirmar a sincronização no servidor, os eventos são gravados na conta Google conectada. Não use dados de pacientes. O consentimento é simulado. O portal do servidor aceita acessos locais. A prévia HTML simula o portal no próprio navegador. Não há endereço público. O lembrete da agenda pode abrir o WhatsApp sob comando da profissional. Ele não inclui o link local da atividade. Os documentos são demonstrativos, sem valor clínico ou fiscal. Não há pagamento real, assinatura eletrônica, emissão fiscal ou envio automático. Os PDFs usam fontes locais com caracteres latinos. Caracteres ausentes, como alguns emojis, aparecem como ponto de interrogação.
 
 ## Referências
+
+- [Google Agenda e sincronização manual](docs/google-agenda.md)
 
 - [Importação de fichas e prontuário individual](docs/superpowers/plans/2026-12-28-importacao-prontuario.md)
 - [Plano individual e revisões](docs/superpowers/plans/2026-12-28-plano-individual.md)

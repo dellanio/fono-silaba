@@ -171,7 +171,9 @@ export async function restoreBackup(source, destination) {
         )
         for (const { payload } of rows) validateClinic(payload, payload)
         await tx.exec(
-          'DELETE FROM access_tokens; UPDATE family_links SET revoked = true WHERE NOT revoked;',
+          `DELETE FROM access_tokens;
+           UPDATE family_links SET revoked = true WHERE NOT revoked;
+           UPDATE google_calendars SET credential=NULL, busy='[]', synced_at=NULL;`,
         )
       })
     } finally {

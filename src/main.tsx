@@ -38,7 +38,6 @@ import { reserved } from './scheduling'
 import VisitView from './Visit'
 import { Brand, SignIn, Settings } from './Account'
 import Children from './Children'
-import Agenda from './Agenda'
 import Today from './Today'
 import RecordPage from './RecordPage'
 import CarePlanView from './CarePlanView'
@@ -48,6 +47,7 @@ import Finance from './Finance'
 import Reports from './Reports'
 import { downloadFile } from './download'
 import { Portal } from './Portal'
+import { useCalendar, calendarReturn } from './useCalendar.ts'
 import { useSharing } from './useSharing'
 import { applyTheme } from './themes.ts'
 import { ThemePicker } from './Themes.tsx'
@@ -56,6 +56,7 @@ import './care-plans.css'
 import './plan-evidence.css'
 import './records.css'
 
+const Agenda = lazy(() => import('./Agenda'))
 const ImportPage = lazy(() => import('./ImportPage'))
 
 const demo =
@@ -131,7 +132,11 @@ function Office({
       report,
     ),
   )
-  const [page, show] = useState<Page>({ name: 'today' })
+  const [page, show] = useState<Page>(
+    account && calendarReturn
+      ? { name: 'agenda', date: today(), bookFor: null }
+      : { name: 'today' },
+  )
   const [notice, warn] = useState('')
   const [date, setDate] = useState(today)
   const draft = useRef(data)
@@ -194,6 +199,19 @@ function Office({
   const finance = (childId: string | null = null) =>
     go({ name: 'finance', childId })
   const busy = !!status.pending || !!status.error || producing
+  const calendar = useCalendar({
+    active: page.name === 'agenda',
+    data,
+    revision: account ? writer.revision : null,
+    disabled: busy || locked,
+    save: (appointments) => change({ ...data, appointments }),
+    adopt: (before, after, appointments) => {
+      writer.adopt(before, after)
+      const next = { ...draft.current, appointments }
+      draft.current = next
+      set(next)
+    },
+  })
   const sharing = useSharing(
     account ? writer.revision : null,
     busy || locked,
@@ -483,15 +501,18 @@ function Office({
               />
             )}
             {page.name === 'agenda' && (
-              <Agenda
-                key={page.date + (page.bookFor ?? '')}
-                initialDate={page.date}
-                bookFor={page.bookFor}
-                data={data}
-                save={(appointments) => change({ ...data, appointments })}
-                start={start}
-                select={select}
-              />
+              <Suspense fallback={<p role="status">Abrindo agenda…</p>}>
+                <Agenda
+                  calendar={calendar}
+                  key={page.date + (page.bookFor ?? '')}
+                  initialDate={page.date}
+                  bookFor={page.bookFor}
+                  data={data}
+                  save={(appointments) => change({ ...data, appointments })}
+                  start={start}
+                  select={select}
+                />
+              </Suspense>
             )}
             {page.name === 'children' &&
               page.section === 'plan' &&

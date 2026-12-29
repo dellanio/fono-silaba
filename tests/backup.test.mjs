@@ -56,6 +56,8 @@ test('cópia local e restauração isolada de todo o servidor', async (t) => {
     result: { token },
   } = await api('family/create', cookie, { visitId, revision })
   await api('portal/reply', null, { token, comment: 'Concluído em família' })
+  await db.exec(`INSERT INTO google_calendars(owner,subject,credential,busy,synced_at)
+    SELECT id,'calendario','teste','[{}]',1000 FROM accounts`)
   await db.close()
   const control = join(original, 'global', 'pg_control')
   const sourceBefore = await readFile(control)
@@ -89,6 +91,12 @@ test('cópia local e restauração isolada de todo o servidor', async (t) => {
       assert.deepEqual(await readFile(control), sourceBefore)
       db = await openDatabase(copy)
       const restored = createApi(db, Date.now)
+      const calendars = await db.query(
+        'SELECT credential,busy,synced_at FROM google_calendars',
+      )
+      assert.deepEqual(calendars.rows, [
+        { credential: null, busy: [], synced_at: null },
+      ])
       await assert.rejects(restored('me', cookie, null), { status: 401 })
       await assert.rejects(restored('portal/view', null, { token }), {
         status: 404,

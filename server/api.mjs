@@ -1,6 +1,7 @@
 import { randomUUID, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
 import { ApiError, digest, minuteLimit } from './access.mjs'
 import { familyRequest, listLinks, portalRequest } from './family.mjs'
+import { createCalendarService } from './calendar.mjs'
 import { promisify } from 'node:util'
 import { createClinic, validateClinic } from '../src/clinic.ts'
 import { asOwner, currentClinic } from './database.mjs'
@@ -165,11 +166,12 @@ async function update(tx, owner, { revision, opId, data }) {
   return { revision: Number(saved.revision) }
 }
 
-export function createApi(db, clock) {
+export function createApi(db, clock, google = {}) {
+  const calendar = createCalendarService({ ...google, clock })
   // O servidor atende apenas o loopback. O limite é compartilhado pela máquina.
   const checkLogin = minuteLimit(20)
   const checkPortal = minuteLimit(60)
-  return async function api(endpoint, cookie, body) {
+  return async function api(endpoint, cookie, body, origin) {
     const now = clock()
     if (endpoint === 'portal/view' || endpoint === 'portal/reply') {
       checkPortal(now)
@@ -189,16 +191,30 @@ export function createApi(db, clock) {
       return { result: { ok: true }, cookie: tokenCookie('') }
     }
     if (!token) throw new ApiError(401, unauthorized)
-    return db.transaction(async (tx) => {
-      const {
-        rows: [account],
-      } = await tx.query(
-        `SELECT a.id, a.email FROM accounts a JOIN access_tokens s ON s.owner=a.id
+    const authorized = (run) =>
+      db.transaction(async (tx) => {
+        const {
+          rows: [account],
+        } = await tx.query(
+          `SELECT a.id, a.email FROM accounts a JOIN access_tokens s ON s.owner=a.id
          WHERE s.digest=$1 AND s.expires_at > $2`,
-        [token, clock()],
+          [token, clock()],
+        )
+        if (!account) throw new ApiError(401, unauthorized)
+        await asOwner(tx, account.id)
+        return run(tx, account)
+      })
+    if (endpoint.startsWith('calendar/')) {
+      const result = await calendar.handle(
+        endpoint.slice(9),
+        authorized,
+        token,
+        body,
+        origin,
       )
-      if (!account) throw new ApiError(401, unauthorized)
-      await asOwner(tx, account.id)
+      return { result }
+    }
+    return authorized(async (tx, account) => {
       if (endpoint.startsWith('family/')) {
         return {
           result: await familyRequest(tx, account.id, endpoint, body, clock),
@@ -220,6 +236,11 @@ export function createApi(db, clock) {
           },
         }
       if (endpoint !== 'data') throw new ApiError(404, 'Operação indisponível.')
+      if (calendar.writing(account.id))
+        throw new ApiError(
+          423,
+          'Sincronização em andamento. Tente salvar novamente em instantes.',
+        )
       return { result: await update(tx, account.id, body) }
     })
   }

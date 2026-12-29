@@ -64,6 +64,21 @@ const schema = `
         CHECK (public.valid_clinic_billing(payload) IS TRUE);
     END IF;
   END $$;
+  -- Vínculos por consultório e conta Google. A credencial cifrada e a
+  -- disponibilidade nunca entram no documento clínico ou no portal.
+  CREATE TABLE IF NOT EXISTS google_calendars (
+    owner uuid NOT NULL REFERENCES clinics(owner),
+    subject text NOT NULL,
+    credential text,
+    label text NOT NULL DEFAULT 'Ocupado',
+    links jsonb NOT NULL DEFAULT '[]',
+    busy jsonb NOT NULL DEFAULT '[]',
+    synced_at bigint,
+    PRIMARY KEY (owner, subject)
+  );
+  CREATE UNIQUE INDEX IF NOT EXISTS connected_calendar
+    ON google_calendars(owner) WHERE credential IS NOT NULL;
+  GRANT SELECT, INSERT, UPDATE ON google_calendars TO fono_app;
   CREATE TABLE IF NOT EXISTS operations (
     owner uuid NOT NULL REFERENCES clinics(owner),
     op_id varchar(128) NOT NULL,
@@ -148,7 +163,7 @@ const schema = `
   GRANT USAGE ON SEQUENCE clinic_revision TO fono_app;
   GRANT SELECT, INSERT ON clinics, operations TO fono_app;
   GRANT UPDATE(revision, payload) ON clinics TO fono_app;
-  ${['clinics', 'operations', 'family_links']
+  ${['clinics', 'operations', 'family_links', 'google_calendars']
     .map(
       (table) => `
     ALTER TABLE ${table} ENABLE ROW LEVEL SECURITY;
