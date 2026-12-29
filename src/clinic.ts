@@ -77,6 +77,9 @@ export type Visit = {
   family: FamilyState
 }
 export type Appointment = {
+  // Sem vínculo explícito, o horário pertence à titular, inclusive na base anterior.
+  providerId?: string
+  providerName?: string
   id: string
   childId: string
   date: string
@@ -568,7 +571,11 @@ function validateSession(s: Session, n: number, prev?: Session) {
       )
   }
 }
-export function validateClinic(d: Clinic, previous?: Clinic) {
+export function validateClinic(
+  d: Clinic,
+  previous?: Clinic,
+  signer?: Pick<Profile, 'name' | 'crfa'>,
+) {
   const p = d?.profile
   requireThat(
     p &&
@@ -730,7 +737,7 @@ export function validateClinic(d: Clinic, previous?: Clinic) {
     validateSession(v.session, v.goals.length, before?.session)
     if (v.session.closed && !before?.session.closed)
       requireThat(
-        equal(v.session.author, { name: p.name, crfa: p.crfa }),
+        equal(v.session.author, signer ?? { name: p.name, crfa: p.crfa }),
         'Confira a identificação profissional.',
       )
     if (!v.session.closed) requireThat(v.session.author === undefined)
@@ -742,6 +749,7 @@ export function validateClinic(d: Clinic, previous?: Clinic) {
     d.children,
     d.visits,
     previous?.appointments ?? [],
+    now,
   )
   validateBilling(d, previous)
   validateReports(d, previous)

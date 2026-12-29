@@ -10,6 +10,7 @@ import {
   House,
   Settings2,
   UsersRound,
+  ContactRound,
 } from 'lucide-react'
 import './index.css'
 import './app.css'
@@ -41,6 +42,7 @@ import Children from './Children'
 import Today from './Today'
 import RecordPage from './RecordPage'
 import CarePlanView from './CarePlanView'
+import type { TeamDemo } from './teamDemo'
 import type { Simulation } from './signatures'
 import type { DocumentRequest } from './filenames'
 import { pilotWithRecords } from './fixtures'
@@ -58,6 +60,7 @@ import './plan-evidence.css'
 import './records.css'
 
 const SignatureDialog = lazy(() => import('./SignatureDialog'))
+const TeamPage = lazy(() => import('./TeamPage'))
 const Agenda = lazy(() => import('./Agenda'))
 const ImportPage = lazy(() => import('./ImportPage'))
 
@@ -72,7 +75,7 @@ type Page =
       create: boolean
       section?: 'plan' | 'record' | 'import'
     }
-  | { name: 'profile' }
+  | { name: 'profile' | 'team' }
   | { name: 'reports' | 'finance'; childId: string | null }
   | {
       name: 'visit'
@@ -95,6 +98,8 @@ function Office({
   const [simulations] = useState<Simulation[]>(() => [])
   const [producing, setProducing] = useState(false)
   const [locked, lock] = useState(false)
+  const teamSimulation = useRef<TeamDemo | null>(null)
+  const [teamBusy, waitTeam] = useState(false)
   useEffect(() => {
     if (!account) return
     let live = true
@@ -183,6 +188,7 @@ function Office({
     set(next)
   }
   function go(to: Page) {
+    if (teamBusy || (to.name === 'team' && (writer.pending || busy))) return
     warn('')
     show(to)
     window.scrollTo(0, 0)
@@ -265,6 +271,7 @@ function Office({
     if (!appt) {
       const matches = data.appointments.filter(
         (a) =>
+          !a.providerId &&
           a.date === date &&
           a.childId === id &&
           reserved(a) &&
@@ -363,12 +370,30 @@ function Office({
       icon: Wallet,
       run: () => finance(),
     },
+    {
+      name: 'team',
+      title: 'Equipe',
+      icon: ContactRound,
+      run: () => go({ name: 'team' }),
+    },
     { name: 'profile', title: 'Perfil', icon: Settings2, run: profile },
   ]
-  const current = data.appointments.filter((a) => a.date === date)
+  const otherSlots = new Set(
+    data.appointments.filter((a) => a.providerId).map((a) => a.id),
+  )
+  const personal = otherSlots.size
+    ? {
+        ...data,
+        appointments: data.appointments.filter((a) => !a.providerId),
+        visits: data.visits.filter(
+          (v) => !v.appointmentId || !otherSlots.has(v.appointmentId),
+        ),
+      }
+    : data
+  const current = personal.appointments.filter((a) => a.date === date)
   const missing =
-    data.visits.filter((v) => !v.session.closed).length +
-    data.appointments.filter(
+    personal.visits.filter((v) => !v.session.closed).length +
+    personal.appointments.filter(
       (a) =>
         a.status === 'present' &&
         !data.visits.some((v) => v.appointmentId === a.id),
@@ -382,6 +407,7 @@ function Office({
   const pending = status.pending > 0
   const restore = () => {
     simulations.length = 0
+    teamSimulation.current = null
     change(pilotWithRecords(), true)
     home()
   }
@@ -473,27 +499,37 @@ function Office({
       ) : (
         <div className="co-shell">
           <header className="topbar co-top">
-            <button type="button" aria-label="Início" onClick={home}>
+            <button
+              type="button"
+              aria-label="Início"
+              disabled={teamBusy}
+              onClick={home}
+            >
               <Brand logo={data.profile.logo} />
             </button>
-            <div className="kpis">
-              {counters.map(([label, value]) => (
-                <div className="kpi" key={label}>
-                  {label}
-                  <strong>{value}</strong>
-                </div>
-              ))}
-            </div>
+            {page.name !== 'team' && (
+              <div className="kpis">
+                {counters.map(([label, value]) => (
+                  <div className="kpi" key={label}>
+                    {label}
+                    <strong>{value}</strong>
+                  </div>
+                ))}
+              </div>
+            )}
             <div className="top-actions">
-              <span className="co-saved" role="status">
-                {!pending && !status.error && local?.saved !== false && (
-                  <Check size={15} />
-                )}
-                {producing ? 'Gerando arquivo…' : saveText}
-              </span>
+              {page.name !== 'team' && (
+                <span className="co-saved" role="status">
+                  {!pending && !status.error && local?.saved !== false && (
+                    <Check size={15} />
+                  )}
+                  {producing ? 'Gerando arquivo…' : saveText}
+                </span>
+              )}
               <ThemePicker compact />
               <button
                 className="who"
+                disabled={teamBusy}
                 onClick={profile}
                 aria-label="Meu consultório"
               >
@@ -515,7 +551,7 @@ function Office({
             )}
             {page.name === 'today' && (
               <Today
-                data={data}
+                data={personal}
                 key={date}
                 select={select}
                 openPlan={openPlan}
@@ -526,6 +562,24 @@ function Office({
                 seed={() => change(pilotWithRecords(data.profile))}
               />
             )}
+            {page.name === 'team' && (
+              <Suspense fallback={<p role="status">Abrindo equipe…</p>}>
+                <TeamPage
+                  data={data}
+                  email={account?.email ?? ''}
+                  revision={account ? writer.revision : null}
+                  simulation={teamSimulation}
+                  disabled={busy}
+                  waiting={waitTeam}
+                  lock={() => lock(true)}
+                  adopt={(before, after, next) => {
+                    writer.adopt(before, after)
+                    draft.current = next
+                    set(next)
+                  }}
+                />
+              </Suspense>
+            )}
             {page.name === 'agenda' && (
               <Suspense fallback={<p role="status">Abrindo agenda…</p>}>
                 <Agenda
@@ -533,8 +587,19 @@ function Office({
                   key={page.date + (page.bookFor ?? '')}
                   initialDate={page.date}
                   bookFor={page.bookFor}
-                  data={data}
-                  save={(appointments) => change({ ...data, appointments })}
+                  data={personal}
+                  team={() => go({ name: 'team' })}
+                  save={(appointments) =>
+                    change({
+                      ...data,
+                      appointments: otherSlots.size
+                        ? [
+                            ...appointments,
+                            ...data.appointments.filter((a) => a.providerId),
+                          ]
+                        : appointments,
+                    })
+                  }
                   start={start}
                   select={select}
                 />
@@ -638,6 +703,7 @@ function Office({
             )}
             {page.name === 'profile' && (
               <Settings
+                team={() => go({ name: 'team' })}
                 saving={busy}
                 exportData={() => void download()}
                 profile={data.profile}
@@ -655,6 +721,7 @@ function Office({
             {nav.map(({ name, title, icon: Icon, run }) => (
               <button
                 key={name}
+                disabled={teamBusy || (name === 'team' && busy)}
                 onClick={run}
                 aria-current={page.name === name ? 'page' : undefined}
               >

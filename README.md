@@ -1,14 +1,23 @@
-# Fono infantil • Piloto local 1.2
+# Fono infantil • Piloto local 1.3
 
-O sistema reúne agenda, ficha, prontuário, plano individual, sessão, relatórios de evolução, atividades para casa e financeiro para fonoaudiólogos infantis autônomos. O painel segue o [Fern Vitals](https://templates.dellanio.com/?t=fern-vitals) e mantém o modelo A, com as metas na mesma lista. O nome é provisório. Use somente casos fictícios.
+O sistema reúne agenda, ficha, prontuário, plano individual, sessão, relatórios de evolução, atividades para casa e financeiro para fonoaudiólogos infantis autônomos e pequenos consultórios. O painel segue o [Fern Vitals](https://templates.dellanio.com/?t=fern-vitals) e mantém o modelo A, com as metas na mesma lista. O nome é provisório. Use somente casos fictícios.
 
 ## Experimentar sem instalação
 
-No repositório, use `npm ci` e `npm run build` para gerar a prévia na pasta `dist/`. No pacote pronto, abra `Fono_Infantil_1.2.html` diretamente no navegador. Se o visualizador de arquivos bloquear a interação, baixe o HTML e use um navegador atualizado. Esta prévia funciona sem instalar nada. Não pede conta. As alterações ficam nesse navegador se ele permitir o armazenamento local. Uma cópia nova do HTML não leva as alterações com ela.
+No repositório, use `npm ci` e `npm run build` para gerar a prévia na pasta `dist/`. No pacote pronto, abra `Fono_Infantil_1.3.html` diretamente no navegador. Se o visualizador de arquivos bloquear a interação, baixe o HTML e use um navegador atualizado. Esta prévia funciona sem instalar nada. Não pede conta. As alterações ficam nesse navegador se ele permitir o armazenamento local. Uma cópia nova do HTML não leva as alterações com ela.
 
 ### Escolher o tema
 
 Clique no ícone de paleta ao lado do avatar ou abra **Meu consultório → Aparência**. Escolha **Jardim de menta**, **Céu de lavanda** ou **Sol de pêssego**. A preferência fica no navegador. As cores dos documentos emitidos permanecem as mesmas.
+
+### Equipe e agenda por profissional na versão 1.3
+
+1. No HTML, abra **Equipe**. Confira os dois atendimentos das 9h e filtre por profissional.
+2. Em **Ver como**, escolha **Profissional · Beatriz Lima**. Selecione **Atender** no horário de Caio. Registre tentativas, salve o rascunho, retome a sessão e revise a evolução antes de finalizar.
+3. Troque para **Recepção · Clara Souza**. Confira a presença e agende um horário. A recepção não pode abrir a evolução, o prontuário ou o financeiro do consultório compartilhado.
+4. Volte à titular e abra **Pessoas e acessos** para experimentar convites e revogações.
+
+No HTML, a equipe usa uma cópia da agenda que se perde ao recarregar a página. Para testar o compartilhamento com contas independentes, use o servidor local e siga o [guia da equipe](docs/equipe.md). Os convites usam códigos de uso único com validade de 48 horas e entrega manual.
 
 ### Assinatura de PDFs na versão 1.2
 
@@ -100,7 +109,7 @@ O relatório para a escola omite o nascimento. Todos os modelos trazem o nome da
 4. Em **Atividade para casa**, escolha o responsável, revise e gere o acesso de teste e use **Ver como família**. A confirmação **Fizemos** e o comentário aparecem na ficha. Nenhuma mensagem é enviada, e o acesso não abre em outro dispositivo.
 5. No exemplo de Bento Costa, entre na ficha e observe que **Iniciar sessão** está indisponível. Preencha **Registrar consentimento** com dados de teste e salve. Agora é possível iniciar o atendimento.
 6. Em **Agenda**, escolha **Presença** para Caio Ramos. Selecione **Falta justificada** e salve. Use **Agendar reposição** e escolha um horário posterior livre. O horário original só passa a **Reposta** quando a reposição recebe presença manual ou sua evolução é finalizada. A presença manual deixa a evolução pendente.
-7. Para repetir o roteiro na prévia, use **Meu consultório → Restaurar exemplo**. A confirmação substitui as alterações locais da prévia 1.2.
+7. Para repetir o roteiro na prévia, use **Meu consultório → Restaurar exemplo**. A confirmação substitui as alterações locais da prévia 1.3.
 
 ## Testar o consultório com login
 
@@ -129,16 +138,17 @@ Abra [o consultório local](http://127.0.0.1:3210/) no computador que executa o 
 
 ### Recuperar uma cópia de teste
 
-Consulte o [guia de backup e restauração](docs/backup-local.md). O backup de todas as contas é manual, sem criptografia, e requer o servidor parado. Restaure em uma pasta nova. A restauração preserva as respostas e invalida os logins e links antigos somente na cópia restaurada.
+Consulte o [guia de backup e restauração](docs/backup-local.md). O backup de todas as contas é manual, sem criptografia, e requer o servidor parado. Restaure em uma pasta nova. A restauração preserva as respostas e invalida logins, links da família, convites e acessos da equipe somente na cópia restaurada.
 
 ## Limites do piloto
 
-O servidor fica no computador local e usa PostgreSQL incorporado por PGlite. O banco é separado por conta, com uma linha de dados clínicos por consultório e vias assinadas em tabela própria. Há um limite de 4 MiB por pedido de salvamento, incluindo a ficha, o histórico, os anexos, os modelos e o logotipo. Se o navegador não puder salvar, aparecerá **Só nesta aba**. Exporte os dados antes de fechar. O servidor local não fornece hospedagem, verificação de e-mail, recuperação de senha nem backup gerenciado. O navegador pode excluir os dados da prévia. A prévia 1.2 usa armazenamento próprio e não importa as alterações de prévias anteriores. Faça uma cópia com o servidor parado antes de abrir um banco anterior na nova versão. Evoluções finalizadas sem cobrança aparecem como pendências para vinculação manual.
+O servidor fica no computador local e usa PostgreSQL incorporado por PGlite. O banco é separado por conta, com uma linha de dados clínicos por consultório e vias assinadas em tabela própria. Há um limite de 4 MiB por pedido de salvamento, incluindo a ficha, o histórico, os anexos, os modelos e o logotipo. Se o navegador não puder salvar, aparecerá **Só nesta aba**. Exporte os dados antes de fechar. O servidor local não fornece hospedagem, verificação de e-mail, recuperação de senha nem backup gerenciado. O navegador pode excluir os dados da prévia. A prévia 1.3 usa armazenamento próprio e não importa as alterações de prévias anteriores. Faça uma cópia com o servidor parado antes de abrir um banco anterior na nova versão. Evoluções finalizadas sem cobrança aparecem como pendências para vinculação manual.
 
 Use uma conta de teste para o Google Agenda. Ao confirmar a sincronização no servidor, os eventos são gravados na conta Google conectada. Não use dados de pacientes. O consentimento é simulado. O portal do servidor aceita acessos locais. A prévia HTML simula o portal no próprio navegador. Não há endereço público. O lembrete da agenda pode abrir o WhatsApp sob comando da profissional. Ele não inclui o link local da atividade. Os documentos são demonstrativos, sem valor clínico ou fiscal. A assinatura é experimental e ainda requer validação externa com certificado ICP-Brasil. Não há pagamento real, emissão fiscal ou envio automático. Os PDFs usam fontes locais com caracteres latinos. Caracteres ausentes, como alguns emojis, aparecem como ponto de interrogação.
 
 ## Referências
 
+- [Equipe, permissões e agenda por profissional](docs/equipe.md)
 - [Assinatura digital e histórico de vias](docs/assinatura-digital.md)
 - [Google Agenda e sincronização manual](docs/google-agenda.md)
 - [Importação de fichas e prontuário individual](docs/superpowers/plans/2026-12-28-importacao-prontuario.md)

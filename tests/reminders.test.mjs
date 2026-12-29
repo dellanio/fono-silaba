@@ -103,7 +103,8 @@ test('a agenda oferece o lembrete só quando disponível e a revisão começa se
   })
   t.after(() => compiler.close())
   const { default: Agenda } = await compiler.ssrLoadModule('/src/Agenda.tsx')
-  const { default: Reminder } = await compiler.ssrLoadModule('/src/Reminder.tsx')
+  const { default: Reminder } =
+    await compiler.ssrLoadModule('/src/Reminder.tsx')
   const render = (component, props) =>
     renderToStaticMarkup(createElement(component, props))
   const agenda = (change, visits = []) =>
@@ -117,6 +118,7 @@ test('a agenda oferece o lembrete só quando disponível e a revisão começa se
       },
     })
   assert.match(agenda({}), /Lembrete/)
+  assert.doesNotMatch(agenda({}), /Iniciar sessão/)
   assert.doesNotMatch(agenda({ consent: null }), /Lembrete/)
   assert.match(agenda({ consent: null }), /Registrar consentimento/)
   assert.doesNotMatch(

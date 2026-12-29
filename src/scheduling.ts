@@ -126,6 +126,7 @@ export function validateSchedule(
   children: Child[],
   visits: Visit[],
   previous: Appointment[],
+  today?: string,
 ) {
   if (!Array.isArray(appointments)) throw Error('Agenda inválida.')
   const patients = new Map(children.map((x) => [x.id, x]))
@@ -142,6 +143,16 @@ export function validateSchedule(
       !Object.hasOwn(statusName, slot.status)
     )
       throw Error('Horário inválido ou duplicado.')
+    if (
+      (slot.providerId !== undefined || slot.providerName !== undefined) &&
+      (typeof slot.providerId !== 'string' ||
+        !/^[a-zA-Z0-9_-]{1,64}$/.test(slot.providerId) ||
+        slot.providerId === 'own' ||
+        typeof slot.providerName !== 'string' ||
+        !slot.providerName.trim() ||
+        slot.providerName.length > 150)
+    )
+      throw Error('Confira a identificação do profissional na equipe.')
     const patient = patients.get(slot.childId)
     if (!patient) throw Error('Escolha uma criança cadastrada.')
     if (
@@ -166,8 +177,17 @@ export function validateSchedule(
     const before = old.get(slot.id)
     if (!canAttend(patient) && (!before || before.status !== slot.status))
       throw Error('Reative a ficha para agendar ou alterar um horário.')
+    if (
+      today &&
+      slot.date > today &&
+      slot.status === 'present' &&
+      before?.status !== 'present'
+    )
+      throw Error('Confirme a presença a partir do dia do atendimento.')
     if (before) {
       if (
+        before.providerId !== slot.providerId ||
+        before.providerName !== slot.providerName ||
         before.childId !== slot.childId ||
         before.date !== slot.date ||
         before.time !== slot.time ||
@@ -191,10 +211,16 @@ export function validateSchedule(
     throw Error('Cancele o horário em vez de apagar o registro.')
 
   const booked = appointments.filter(reserved).sort(orderByDate)
-  for (let i = 1; i < booked.length; i++) {
-    const a = booked[i - 1],
-      b = booked[i]
-    if (a.date === b.date && until(a) > b.time)
+  // Horários simultâneos só são possíveis com profissionais e crianças diferentes.
+  const byProvider = new Map<string, Appointment>()
+  const byChild = new Map<string, Appointment>()
+  for (const b of booked) {
+    const provider = b.providerId ?? 'own'
+    const a = [byProvider.get(provider), byChild.get(b.childId)].find(
+      (previous) =>
+        previous && previous.date === b.date && until(previous) > b.time,
+    )
+    if (a)
       throw Error(
         'Conflito em ' +
           b.date.split('-').reverse().join('/') +
@@ -204,6 +230,8 @@ export function validateSchedule(
           b.time +
           '. Escolha outro horário.',
       )
+    byProvider.set(provider, b)
+    byChild.set(b.childId, b)
   }
 
   const replacements = new Map<string, Appointment>()
@@ -214,11 +242,12 @@ export function validateSchedule(
       !source ||
       source.replacementFor !== null ||
       source.childId !== slot.childId ||
+      source.providerId !== slot.providerId ||
       !['justified', 'replaced'].includes(source.status) ||
       orderByDate(source, slot) >= 0
     )
       throw Error(
-        'A reposição precisa ser posterior à falta justificada da mesma criança.',
+        'A reposição precisa ser posterior à falta justificada da mesma criança com o mesmo profissional.',
       )
     if (!reserved(slot)) continue
     if (replacements.has(source.id))

@@ -4,9 +4,9 @@ A profissional pode conferir os próximos 30 dias, enviar horários e trazer alt
 
 ## Testar sem credenciais
 
-Abra `dist/Fono_Infantil_1.1.html` ou a demonstração de `npm run dev`. Em **Agenda → Google Agenda**, inicie a simulação e confira os horários do consultório. Os nomes aparecem apenas na tela local. A agenda simulada começa com um compromisso pessoal às 12h30. Confirme o primeiro lote para criar os eventos fictícios. Em **Simular mudança no Google**, alterne entre remarcação e cancelamento e revise o resultado. Na ausência de atendimentos elegíveis, a simulação cria outro horário ocupado.
+Abra `dist/Fono_Infantil_1.3.html` ou a demonstração de `npm run dev`. Em **Agenda → Google Agenda**, inicie a simulação e confira os horários do consultório. Os nomes aparecem apenas na tela local. A agenda simulada começa com um compromisso pessoal às 12h30. Confirme o primeiro lote para criar os eventos fictícios. Em **Simular mudança no Google**, alterne entre remarcação e cancelamento e revise o resultado. Na ausência de atendimentos elegíveis, a simulação cria outro horário ocupado.
 
-Recarregar a página encerra a conexão fictícia. As alterações já confirmadas na agenda local seguem as preferências de armazenamento do navegador. A prévia da versão 1.1 tem armazenamento separado da 1.0.
+Recarregar a página encerra a conexão fictícia. As alterações já confirmadas na agenda local seguem as preferências de armazenamento do navegador. Cada versão da prévia tem armazenamento próprio.
 
 ## Configurar o servidor com uma conta de teste
 
@@ -27,6 +27,8 @@ Abra [o consultório local](http://127.0.0.1:3210), entre na conta de teste e se
 O cliente pede `openid` para distinguir as contas pelo identificador retornado pelo Google e `https://www.googleapis.com/auth/calendar.events.owned` para ler e alterar eventos em calendários do usuário. Essa permissão é mais ampla que o uso do piloto, que consulta somente `primary`. O servidor solicita acesso offline para renovar a autorização entre sessões. Não há sincronização em segundo plano.
 
 ## O que será sincronizado
+
+Na versão 1.3, a sincronização considera apenas a agenda pessoal da titular. Horários de outros profissionais ficam no consultório. A agenda da equipe não exibe compromissos particulares do Google. Uma alteração importada deve respeitar os horários da criança com qualquer profissional. Consulte o [guia da equipe](equipe.md).
 
 A janela começa hoje e termina no fim do 30º dia, no horário de São Paulo. Cada ocorrência de uma série do consultório é um horário separado. Só horários agendados são enviados como novos eventos.
 

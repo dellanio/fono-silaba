@@ -11,6 +11,9 @@ const schema = `
     IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname='fono_portal') THEN
       CREATE ROLE fono_portal NOLOGIN NOSUPERUSER NOBYPASSRLS;
     END IF;
+    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname='fono_team_reader') THEN
+      CREATE ROLE fono_team_reader NOLOGIN NOSUPERUSER NOBYPASSRLS;
+    END IF;
   END $$;
   CREATE TABLE IF NOT EXISTS accounts (
     id uuid PRIMARY KEY,
@@ -31,6 +34,35 @@ const schema = `
     revision bigint NOT NULL DEFAULT nextval('clinic_revision'),
     payload jsonb NOT NULL CHECK (jsonb_typeof(payload) = 'object')
   );
+  -- Cada novo convite cria um vínculo distinto. Horários antigos preservam o
+  -- identificador e a autoria mesmo que a pessoa volte ao consultório.
+  CREATE TABLE IF NOT EXISTS team_members (
+    id uuid PRIMARY KEY,
+    owner uuid NOT NULL REFERENCES clinics(owner),
+    email varchar(254) NOT NULL,
+    role text NOT NULL CHECK (role IN ('professional','reception')),
+    status text NOT NULL CHECK (status IN ('pending','active','revoked','expired')),
+    digest text UNIQUE CHECK (digest ~ '^[a-f0-9]{64}$'),
+    created_at bigint NOT NULL,
+    expires_at bigint NOT NULL CHECK (expires_at > created_at),
+    member uuid REFERENCES accounts(id) CHECK (member <> owner),
+    name text NOT NULL DEFAULT '',
+    crfa text NOT NULL DEFAULT '',
+    accepted_at bigint,
+    revoked_at bigint,
+    CHECK ((status='pending') = (digest IS NOT NULL)),
+    CHECK ((status='revoked') = (revoked_at IS NOT NULL)),
+    CHECK ((member IS NULL) = (accepted_at IS NULL)),
+    CHECK (status='revoked' OR (status='active') = (member IS NOT NULL))
+  );
+  CREATE UNIQUE INDEX IF NOT EXISTS team_email
+    ON team_members(owner,email) WHERE status IN ('pending','active');
+  CREATE UNIQUE INDEX IF NOT EXISTS team_account
+    ON team_members(member,owner) WHERE status='active';
+  GRANT SELECT, INSERT, UPDATE(status,digest,member,name,crfa,accepted_at,revoked_at)
+    ON team_members TO fono_app;
+  GRANT USAGE ON SCHEMA public TO fono_team_reader;
+  GRANT SELECT(id,owner,status) ON team_members TO fono_team_reader;
   -- Cada linha é um consultório. Na versão 0.3 o campo billing não existia.
   CREATE OR REPLACE FUNCTION public.valid_clinic_billing(doc jsonb)
   RETURNS boolean LANGUAGE sql IMMUTABLE STRICT SET search_path = pg_catalog AS $billing$
@@ -190,6 +222,7 @@ const schema = `
     'family_links',
     'google_calendars',
     'signed_documents',
+    'team_members',
   ]
     .map(
       (table) => `
@@ -202,6 +235,19 @@ const schema = `
   `,
     )
     .join('\n')}
+  -- Descoberta de vínculos para a conta autenticada, sem acesso a clínicas,
+  -- contatos ou ao resumo do código por este papel.
+  DROP POLICY IF EXISTS my_team_access ON team_members;
+  CREATE POLICY my_team_access ON team_members FOR SELECT TO fono_team_reader
+    USING (
+      (status='active' AND member=nullif(current_setting('fono.owner', true),'')::uuid)
+      OR (
+        status='pending'
+        AND email=current_setting('fono.team_email', true)
+        AND digest=current_setting('fono.team_digest', true)
+        AND expires_at > nullif(current_setting('fono.team_time', true),'')::bigint
+      )
+    );
   -- O papel do portal não tem acesso ao consultório, ao histórico de
   -- comentários, ao identificador da sessão ou ao resumo do token.
   DROP POLICY IF EXISTS valid_link ON family_links;

@@ -917,7 +917,17 @@ function ChildRecord({
     .filter((v) => v.childId === child.id)
     .reverse()
     .sort((a, b) => b.date.localeCompare(a.date))
-  const pending = visits.find((v) => !v.session.closed)
+  const assigned = new Map(
+    data.appointments
+      .filter((a) => a.providerId)
+      .map((a) => [a.id, a.providerName]),
+  )
+  const delegatedDraft = (v: Visit) =>
+    !v.session.closed &&
+    !v.session.versions.length &&
+    v.appointmentId &&
+    assigned.get(v.appointmentId)
+  const pending = visits.find((v) => !v.session.closed && !delegatedDraft(v))
   const date = today()
   const inProgress = new Set(visits.map((v) => v.appointmentId))
   const appointments = data.appointments
@@ -1117,6 +1127,7 @@ function ChildRecord({
             {visits.map((v) => {
               const n = v.session.rows.reduce((sum, row) => sum + total(row), 0)
               const done = !!v.session.closed
+              const assignedTo = delegatedDraft(v)
               const responses = visitFeedback(v, links)
               const current = activeAccesses(links, v.id)
               const local =
@@ -1134,12 +1145,17 @@ function ChildRecord({
                   <button
                     className="kids-row"
                     disabled={!ready && !done}
-                    onClick={() => (ready ? resume(v.id) : read(v))}
+                    onClick={() =>
+                      ready && !assignedTo ? resume(v.id) : read(v)
+                    }
                   >
                     <span>
                       <strong>{prettyDate(v.date)}</strong>
                       <small>
                         {n === 1 ? '1 tentativa' : n + ' tentativas'}
+                        {v.session.author && ' · ' + v.session.author.name}
+                        {assignedTo &&
+                          ' · ' + assignedTo + ' · Somente leitura'}
                         {!ready && done && ' · Consultar evolução'}
                       </small>
                     </span>
@@ -1150,7 +1166,7 @@ function ChildRecord({
                     </span>
                     <ArrowUpRight size={18} />
                   </button>
-                  {ready && openFamily && (
+                  {ready && !assignedTo && openFamily && (
                     <button
                       className="kids-house"
                       onClick={() => openFamily(v.id)}
@@ -1193,6 +1209,9 @@ function ChildRecord({
                 {appointments[0] ? (
                   <p className="kids-next">
                     {prettyDate(appointments[0].date)} · {appointments[0].time}
+                    {appointments[0].providerName && (
+                      <small>{appointments[0].providerName}</small>
+                    )}
                     {appointments[0].replacementFor && <small>Reposição</small>}
                   </p>
                 ) : (

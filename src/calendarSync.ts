@@ -103,12 +103,14 @@ export function planSync(
   const links = new Map(bindings.map((b) => [b.appointmentId, b]))
   const live = remote.filter((e): e is GoogleSlot => !e.cancelled)
   const events = new Map(live.map((e) => [e.id, e]))
-  const appointments = new Map(data.appointments.map((a) => [a.id, a]))
+  const appointments = new Map(
+    data.appointments.filter((a) => !a.providerId).map((a) => [a.id, a]),
+  )
   const visited = new Set(data.visits.map((v) => v.appointmentId))
   const rows: CalendarRow[] = []
   let unchanged = 0
   const slots = data.appointments
-    .filter((a) => inWindow(a, day))
+    .filter((a) => !a.providerId && inWindow(a, day))
     .sort(orderByDate)
   const removing = new Set<string>()
   for (const b of bindings) {
@@ -184,7 +186,11 @@ export function planSync(
         if (
           occupied(event) ||
           data.appointments.some(
-            (a) => a.id !== slot.id && reserved(a) && overlaps(a, event),
+            (a) =>
+              a.id !== slot.id &&
+              (!a.providerId || a.childId === slot.childId) &&
+              reserved(a) &&
+              overlaps(a, event),
           )
         ) {
           blocked('O novo horário coincide com outro compromisso.')
@@ -241,6 +247,7 @@ export function acceptIncoming(
     const link = next.get(r.appointmentId)
     if (
       !a ||
+      a.providerId ||
       a.status !== 'scheduled' ||
       !same(a, r.local) ||
       !link ||

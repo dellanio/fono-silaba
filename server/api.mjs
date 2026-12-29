@@ -2,6 +2,7 @@ import { randomUUID, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
 import { ApiError, digest, minuteLimit } from './access.mjs'
 import { familyRequest, listLinks, portalRequest } from './family.mjs'
 import { createSignatures, signedArchive } from './signatures.mjs'
+import { teamRequest } from './team.mjs'
 import { createCalendarService } from './calendar.mjs'
 import { promisify } from 'node:util'
 import { createClinic, validateClinic } from '../src/clinic.ts'
@@ -135,6 +136,13 @@ async function update(tx, owner, { revision, opId, data }) {
   const current = await currentClinic(tx, owner)
   if (current.revision !== revision) throw new ApiError(409, conflict)
   validate(data, current.data)
+  // A agenda compartilhada atribui os horários pela operação autenticada da equipe.
+  const priorSlots = new Set(current.data.appointments.map((a) => a.id))
+  if (data.appointments.some((a) => a.providerId && !priorSlots.has(a.id)))
+    throw new ApiError(
+      403,
+      'Use a agenda da equipe para escolher outro profissional.',
+    )
   const issued = data.reports?.at(-1)
   if (
     issued?.content?.logo &&
@@ -221,6 +229,17 @@ export function createApi(db, clock, google = {}, signing = process.env) {
       return { result }
     }
     return authorized(async (tx, account) => {
+      if (endpoint.startsWith('team/'))
+        return {
+          result: await teamRequest(
+            tx,
+            account,
+            endpoint.slice(5),
+            body,
+            clock,
+            (owner) => calendar.writing(owner),
+          ),
+        }
       if (endpoint.startsWith('family/')) {
         return {
           result: await familyRequest(tx, account.id, endpoint, body, clock),

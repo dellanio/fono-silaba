@@ -62,6 +62,7 @@ export function makeSimulation() {
       last = undefined
       const candidates = data.appointments.filter(
         (a) =>
+          !a.providerId &&
           a.status === 'scheduled' &&
           inWindow(a, today()) &&
           !data.visits.some((v) => v.appointmentId === a.id),
@@ -81,7 +82,9 @@ export function makeSimulation() {
               time: '16:30',
             }
             if (
-              data.appointments.some((a) => overlaps(a, target)) ||
+              data.appointments.some(
+                (a) => !a.providerId && overlaps(a, target),
+              ) ||
               [...events.values()].some(
                 (e) => !e.cancelled && overlaps(e, target),
               )

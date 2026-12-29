@@ -271,6 +271,7 @@ export function medicalRecord(
               a.time,
               a.duration + ' min',
               statusName[a.status],
+              a.providerName ?? '',
               from
                 ? 'Reposição de ' + prettyDate(from.date) + ' às ' + from.time
                 : '',

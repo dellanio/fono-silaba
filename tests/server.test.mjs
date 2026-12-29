@@ -251,6 +251,8 @@ test('servidor local e PostgreSQL', async (t) => {
         revision = saved.json.revision
         office = (await me(a.cookie)).json.data
       }
+      // A falta e sua reposição precisam ter ocorrido antes da confirmação.
+      office.appointments[1].date = addDays(office.appointments[0].date, -2)
       await commit('carregar')
       const child = office.children[0]
       assert.equal(child.guardians.length, 2)
@@ -266,6 +268,16 @@ test('servidor local e PostgreSQL', async (t) => {
           .status,
         400,
       )
+      const premature = structuredClone(office)
+      premature.appointments.find((a) => a.id === occurrences[2].id).status =
+        'present'
+      const denied = await save(a.cookie, {
+        opId: 'presenca-futura',
+        revision,
+        data: premature,
+      })
+      assert.equal(denied.status, 400)
+      assert.match(denied.json.error, /dia do atendimento/)
       slot.status = 'justified'
       await commit('justificar')
       const replacement = {

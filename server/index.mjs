@@ -26,6 +26,9 @@ const routes = new Map([
     '/api/signatures/' + action,
     'POST',
   ]),
+  ...['list', 'invite', 'accept', 'revoke', 'leave', 'board', 'apply'].map(
+    (action) => ['/api/team/' + action, 'POST'],
+  ),
   ['/api/family/list', 'POST'],
   ['/api/family/create', 'POST'],
   ['/api/family/revoke', 'POST'],
@@ -214,7 +217,14 @@ export async function startLocal({
         const body =
           req.method === 'GET'
             ? null
-            : await bodyOf(req, small ? 8192 : maxBytes)
+            : await bodyOf(
+                req,
+                small ||
+                  (pathname.startsWith('/api/team/') &&
+                    pathname !== '/api/team/apply')
+                  ? 8192
+                  : maxBytes,
+              )
         const { result, cookie } = await api(
           pathname.slice(5),
           req.headers.cookie,

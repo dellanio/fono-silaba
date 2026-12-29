@@ -16,6 +16,7 @@ import {
   Repeat2,
   SlidersHorizontal,
   UserRound,
+  UsersRound,
   X,
 } from 'lucide-react'
 import {
@@ -47,6 +48,7 @@ import CalendarPanel, { calendarState } from './CalendarPanel'
 import type { CalendarController, CalendarTime } from './calendarTypes.ts'
 
 export type AgendaProps = {
+  team?: () => void
   calendar?: CalendarController
   data: Clinic
   bookFor: string | null
@@ -460,11 +462,13 @@ function StatusForm({
               choose(e.target.value as Status)
             }}
           >
-            {options.map((key) => (
-              <option key={key} value={key}>
-                {statusName[key]}
-              </option>
-            ))}
+            {options
+              .filter((key) => key !== 'present' || slot.date <= today())
+              .map((key) => (
+                <option key={key} value={key}>
+                  {statusName[key]}
+                </option>
+              ))}
           </select>
         </label>
         {visit && (
@@ -510,6 +514,7 @@ function StatusForm({
 }
 
 export default function Agenda({
+  team,
   calendar,
   data,
   bookFor,
@@ -621,7 +626,15 @@ export default function Agenda({
   return (
     <section className="sch-page">
       <div className="sch-row sch-title">
-        <h1>Agenda</h1>
+        <div className="sch-inline sch-switch">
+          <h1>Agenda</h1>
+          {team && (
+            <button type="button" className="sch-link" onClick={team}>
+              <UsersRound size={17} />
+              Ver equipe
+            </button>
+          )}
+        </div>
         {calendar && (
           <button
             type="button"
@@ -867,6 +880,7 @@ export default function Agenda({
                   </div>
                   <div className="sch-inline sch-controls">
                     {reserved(a) &&
+                      (!ready || a.date <= now || session?.session.closed) &&
                       (ready ? (
                         <button
                           className="sch-btn"

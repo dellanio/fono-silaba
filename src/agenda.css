@@ -474,3 +474,19 @@
     gap: 2px;
   }
 }
+
+.sch-switch {
+  flex-wrap: wrap;
+  gap: 6px 18px;
+}
+.sch-switch .sch-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+@media (max-width: 460px) {
+  .sch-switch .sch-link {
+    font-size: 13px;
+    min-height: 30px;
+  }
+}

@@ -126,7 +126,12 @@ export function recordEntries(
       type: 'attendance',
       date: a.date,
       title: 'Agenda · ' + statusName[a.status],
-      caption: a.time + ' · ' + a.duration + ' min',
+      caption:
+        a.time +
+        ' · ' +
+        a.duration +
+        ' min' +
+        (a.providerName ? ' · ' + a.providerName : ''),
       details: [],
     })
   }

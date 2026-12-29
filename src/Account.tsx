@@ -7,6 +7,7 @@ import {
   Download,
   LogOut,
   RotateCcw,
+  UsersRound,
   Check,
   X,
 } from 'lucide-react'
@@ -113,6 +114,7 @@ function Fields({ value, set }: { value: Profile; set: (p: Profile) => void }) {
 export function SignIn({ enter }: { enter: (a: Account) => void }) {
   const [signup, toggle] = useState(false)
   const [profile, set] = useState(blank)
+  const [desk, reception] = useState(false)
   const [error, report] = useState('')
   const [busy, wait] = useState(false)
   async function send(event: FormEvent<HTMLFormElement>) {
@@ -167,7 +169,58 @@ export function SignIn({ enter }: { enter: (a: Account) => void }) {
               placeholder="Pelo menos 10 caracteres"
             />
           </label>
-          {signup && <Fields value={profile} set={set} />}
+          {signup && (
+            <>
+              <label className="co-reception">
+                <input
+                  type="checkbox"
+                  checked={desk}
+                  onChange={(e) => {
+                    const on = e.target.checked
+                    reception(on)
+                    set({
+                      ...profile,
+                      profession: on ? 'Recepção' : blank.profession,
+                      crfa: on ? 'Não se aplica' : '',
+                    })
+                  }}
+                />
+                Cadastro para recepção
+              </label>
+              {desk ? (
+                <>
+                  <label>
+                    Nome
+                    <input
+                      value={profile.name}
+                      onChange={(e) =>
+                        set({ ...profile, name: e.target.value })
+                      }
+                      required
+                      maxLength={150}
+                    />
+                  </label>
+                  <label>
+                    Consultório
+                    <input
+                      value={profile.office}
+                      onChange={(e) =>
+                        set({ ...profile, office: e.target.value })
+                      }
+                      required
+                      maxLength={150}
+                    />
+                  </label>
+                  <small>
+                    Depois de entrar, abra Equipe e use o código enviado pela
+                    titular.
+                  </small>
+                </>
+              ) : (
+                <Fields value={profile} set={set} />
+              )}
+            </>
+          )}
           {error && (
             <p className="co-error" role="alert">
               {error}
@@ -194,6 +247,7 @@ export function SignIn({ enter }: { enter: (a: Account) => void }) {
   )
 }
 export function Settings({
+  team,
   profile,
   email,
   save,
@@ -207,6 +261,7 @@ export function Settings({
   save: (p: Profile) => void
   logout: () => Promise<void>
   reset: () => void
+  team?: () => void
   exportData?: () => void
   saving: boolean
 }) {
@@ -250,6 +305,12 @@ export function Settings({
               ? 'O link de teste da família abre somente neste computador.'
               : 'Nesta prévia, o retorno da família é simulado.'}
           </p>
+          {team && (
+            <button className="action light" disabled={saving} onClick={team}>
+              <UsersRound size={18} />
+              Equipe e convites
+            </button>
+          )}
           {exportData && (
             <>
               <p>

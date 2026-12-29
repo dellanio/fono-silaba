@@ -6,6 +6,8 @@ Use somente dados fictícios. A cópia fica **sem criptografia**. Mantenha o ori
 
 A partir da versão 1.2, o backup inclui as vias assinadas. A restauração confere o SHA-256 dos PDFs e preserva os arquivos originais. Mantenha o arquivo do certificado A1 fora do projeto, de `data/` e da pasta de backup. A senha e a chave privada ficam fora do banco. O certificado público integra cada via assinada.
 
+A partir da versão 1.3, a restauração encerra os vínculos da equipe e invalida convites pendentes apenas na cópia restaurada. Horários, rascunhos e autoria das evoluções permanecem no consultório. Confira [como resolver pendências e convidar novamente](equipe.md) antes de retomar os atendimentos.
+
 ## Criar uma cópia
 
 1. Na versão com servidor, aguarde a indicação de que as alterações foram salvas. Pare o servidor com Ctrl + C e aguarde o encerramento completo. Mantenha-o parado durante a operação.
@@ -33,7 +35,7 @@ O comando `npm start` continua usando o banco original em `data/`. O piloto não
 ## Repetir a verificação
 
 ```sh
-node --test tests/backup.test.mjs
+node --test --test-concurrency=1 tests/backup.test.mjs tests/team-api.test.mjs
 ```
 
-O teste cria um banco temporário com uma conta fictícia, relatório com via assinada, recibo e retorno da família. Depois da restauração, confere o login, compara os dados e os bytes assinados, verifica o bloqueio dos acessos antigos e reabre o banco original para confirmar que os acessos dele continuam válidos. Também verifica a recusa de um backup alterado e a proteção contra sobrescrita.
+O teste de backup cria um banco temporário com uma conta fictícia, relatório com via assinada, recibo e retorno da família. Depois da restauração, confere o login, compara os dados e os bytes assinados, verifica o bloqueio dos acessos antigos e reabre o banco original para confirmar que os acessos dele continuam válidos. Também verifica a recusa de um backup alterado e a proteção contra sobrescrita.

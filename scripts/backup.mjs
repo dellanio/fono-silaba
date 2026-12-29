@@ -178,6 +178,9 @@ export async function restoreBackup(source, destination) {
         await tx.exec(
           `DELETE FROM access_tokens;
            UPDATE family_links SET revoked = true WHERE NOT revoked;
+           UPDATE team_members SET status='revoked', digest=NULL,
+             revoked_at=(extract(epoch FROM clock_timestamp())*1000)::bigint
+             WHERE status IN ('pending','active');
            UPDATE google_calendars SET credential=NULL, busy='[]', synced_at=NULL;`,
         )
       })

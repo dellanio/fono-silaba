@@ -33,7 +33,9 @@ async function snapshot(client, data, links, day) {
     data.appointments
       .filter(
         (a) =>
-          inWindow(a, day) && ['scheduled', 'cancelled'].includes(a.status),
+          !a.providerId &&
+          inWindow(a, day) &&
+          ['scheduled', 'cancelled'].includes(a.status),
       )
       .map((a) => a.id),
   )
