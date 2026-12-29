@@ -57,6 +57,8 @@ test('cópia local e restauração isolada de todo o servidor', async (t) => {
     result: { token },
   } = await api('family/create', cookie, { visitId, revision })
   await api('portal/reply', null, { token, comment: 'Concluído em família' })
+  const accessKey = (await api('counts/access', cookie, { email: login.email }))
+    .result
   const signed = await withTestCertificate(
     record.profile.name,
     async ({ path, password }) => {
@@ -160,6 +162,10 @@ test('cópia local e restauração isolada de todo o servidor', async (t) => {
         status: 404,
       })
       const logged = await restored('login', null, login)
+      const newKey = (
+        await restored('counts/access', logged.cookie, { email: login.email })
+      ).result
+      assert.notEqual(newKey.scope, accessKey.scope)
       const restoredFile = await restored(
         'signatures/download',
         logged.cookie,

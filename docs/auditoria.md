@@ -28,6 +28,8 @@ O servidor identifica a conta pela sessão. Cada pessoa só pode consultar e exp
 
 Em links individuais, **Destinatário do link** mostra para quem o acesso foi criado. A abertura indica uso do link por alguém com acesso ao endereço. A identidade de quem usou o dispositivo permanece desconhecida. Links antigos sem destinatário não registram a primeira abertura.
 
+A partir da versão 1.5, a área **Prontuário** distingue a [recuperação confirmada de uma contagem](recuperacao-contagem.md) dos salvamentos de rascunho. Os números, a sequência de toques e a chave de recuperação ficam fora do evento. Vários toques podem resultar em uma única gravação.
+
 ## Limites e armazenamento
 
 - O HTML e o servidor de desenvolvimento exibem exemplos simulados. Recarregar a aba reinicia o histórico de demonstração. Os CSVs de exemplo trazem a origem **Simulação**.

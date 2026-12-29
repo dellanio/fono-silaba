@@ -3,7 +3,13 @@ import { type Clinic, uid, validateClinic } from './clinic.ts'
 import { pilotWithRecords } from './fixtures.ts'
 export type Account = { email: string; data: Clinic; revision: number }
 export type Operation = { data: Clinic; opId: string; revision: number }
-export type Status = { pending: number; error: string; conflict: boolean }
+export type Status = {
+  pending: number
+  error: string
+  conflict: boolean
+  retryable?: boolean
+  attempts?: number
+}
 export class RequestFailure extends Error {
   status: number
   constructor(message: string, status: number) {
@@ -32,9 +38,17 @@ export async function api<T>(path: string, body?: object): Promise<T> {
       throw new Error(
         'Sem resposta do servidor. Reabra o histórico antes de tentar assinar novamente.',
       )
-    throw new Error('Sem conexão com o servidor local.')
+    throw new RequestFailure('Sem conexão com o servidor local.', 0)
   }
-  const value = await res.json()
+  let value
+  try {
+    value = await res.json()
+  } catch {
+    throw new RequestFailure(
+      'Não foi possível confirmar a resposta do servidor.',
+      res.ok ? 0 : res.status,
+    )
+  }
   if (!res.ok)
     throw new RequestFailure(
       value.error || 'Não foi possível salvar.',
@@ -47,21 +61,32 @@ export function changesQueue(
   write: (op: Operation) => Promise<{ revision: number }>,
   report: (s: Status) => void,
 ) {
-  const entries: Omit<Operation, 'revision'>[] = []
+  const entries: (Omit<Operation, 'revision'> & { countId?: string })[] = []
   let running: Promise<void> | undefined
   let error = '',
-    conflict = false
-  const update = () => report({ pending: entries.length, error, conflict })
+    conflict = false,
+    retryable = false,
+    attempts = 0
+  const update = () =>
+    report({ pending: entries.length, error, conflict, retryable, attempts })
   const drain = async () => {
     while (entries.length && !error) {
       try {
-        const result = await write({ ...entries[0], revision })
+        const result = await write({
+          data: entries[0].data,
+          opId: entries[0].opId,
+          revision,
+        })
         revision = result.revision
         entries.shift()
+        attempts = 0
       } catch (e) {
         error =
           e instanceof Error ? e.message : 'Falha ao salvar. Tente novamente.'
         conflict = e instanceof RequestFailure && e.status === 409
+        retryable =
+          e instanceof RequestFailure && [0, 502, 503, 504].includes(e.status)
+        attempts = retryable ? attempts + 1 : 0
       }
       update()
     }
@@ -75,15 +100,19 @@ export function changesQueue(
     return running
   }
   return {
-    add(data: Clinic) {
-      entries.push({ data, opId: uid() })
+    add(data: Clinic, countId?: string) {
+      // O primeiro item pode ter chegado ao servidor. Conservar o conteúdo e o identificador.
+      if (countId && entries.length > 1 && entries.at(-1)?.countId === countId)
+        entries.pop()
+      entries.push({ data, opId: uid(), countId })
       update()
-      void flush()
+      if (!error) void flush()
     },
     flush,
     retry() {
       error = ''
       conflict = false
+      retryable = false
       update()
       return flush()
     },
@@ -109,7 +138,7 @@ export function changesQueue(
   }
 }
 
-const key = 'fono.fern.preview.14'
+const key = 'fono.fern.preview.15'
 const conflictText =
   'Os dados foram alterados em outra aba. Salve uma cópia antes de recarregar.'
 export function portable() {

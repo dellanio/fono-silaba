@@ -19,6 +19,8 @@ const routes = new Map([
   ['/api/logout', 'POST'],
   ['/api/me', 'GET'],
   ['/api/data', 'PUT'],
+  ['/api/counts/access', 'POST'],
+  ['/api/counts/recover', 'POST'],
   ['/api/audit/list', 'POST'],
   ['/api/audit/export', 'POST'],
   ...['status', 'connect', 'finish', 'review', 'apply', 'disconnect'].map(
@@ -231,6 +233,7 @@ export async function startLocal({
         if (routes.get(pathname) !== req.method)
           throw new ApiError(404, 'Operação indisponível.')
         const small =
+          pathname === '/api/counts/access' ||
           pathname.startsWith('/api/audit/') ||
           pathname.startsWith('/api/portal/') ||
           pathname.startsWith('/api/family/') ||

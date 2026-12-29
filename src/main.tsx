@@ -43,6 +43,8 @@ import Today from './Today'
 import RecordPage from './RecordPage'
 import CarePlanView from './CarePlanView'
 import { demoHistory } from './audit'
+import CountRecovery, { CountWarning, PendingNotice } from './CountRecovery'
+import { useCounts, useReconnect } from './useCounts'
 import type { TeamDemo } from './teamDemo'
 import type { Simulation } from './signatures'
 import type { DocumentRequest } from './filenames'
@@ -131,12 +133,19 @@ function Office({
       window.removeEventListener('pageshow', check)
     }
   }, [account])
+  const counts = useCounts(account?.email, locked, () => lock(true))
   const [writer] = useState(() =>
     changesQueue(
       account?.revision ?? 0,
       async (op) => {
         try {
-          return await api<{ revision: number }>('data', op)
+          counts.journal.begin(op.data)
+          const result = await api<{ revision: number }>('data', {
+            ...op,
+            email: account?.email,
+          })
+          counts.journal.confirm(op.data)
+          return result
         } catch (e) {
           if (e instanceof RequestFailure && e.status === 401) lock(true)
           throw e
@@ -145,6 +154,7 @@ function Office({
       report,
     ),
   )
+  useReconnect(status, writer, locked)
   const [page, show] = useState<Page>(
     account && calendarReturn
       ? { name: 'agenda', date: today(), bookFor: null }
@@ -154,7 +164,9 @@ function Office({
   const [date, setDate] = useState(today)
   const draft = useRef(data)
   const saveText = status.error
-    ? 'Falha ao salvar'
+    ? status.retryable && counts.status === 'saved'
+      ? 'Contagem guardada neste navegador'
+      : 'Falha ao salvar'
     : status.pending
       ? 'Salvando…'
       : local
@@ -176,7 +188,7 @@ function Office({
       window.removeEventListener('beforeunload', protect)
     }
   }, [writer, status.error])
-  function change(next: Clinic, reset = false) {
+  function change(next: Clinic, reset = false, counted?: Visit) {
     if (!reset) {
       checkMediaSpace(draft.current, next)
       validateClinic(next, draft.current)
@@ -189,7 +201,14 @@ function Office({
       } catch (e) {
         report({ error: (e as Error).message, pending: 1, conflict: true })
       }
-    } else writer.add(next)
+    } else {
+      if (counted)
+        counts.journal.capture(
+          draft.current.visits.find((v) => v.id === counted.id) ?? null,
+          counted,
+        )
+      writer.add(next, counted?.id)
+    }
     draft.current = next
     set(next)
   }
@@ -429,6 +448,44 @@ function Office({
   }
   return (
     <>
+      {counts.show && (
+        <CountRecovery
+          data={data}
+          items={counts.items}
+          demo={!!local}
+          status={counts.status}
+          close={counts.close}
+          discard={(item) => {
+            counts.remove(item)
+            if (counts.items.length === 1) counts.close()
+          }}
+          apply={async (item, visit) => {
+            if (busy || writer.pending || draft.current !== data)
+              throw Error(
+                'O consultório mudou. Confira a versão atual antes de continuar.',
+              )
+            const next = updateVisit(data, visit)
+            validateClinic(next, data)
+            if (local) {
+              local.write(next)
+              preview?.add({
+                kind: 'countRecovered',
+                childId: visit.childId,
+                ref: visit.id,
+              })
+            } else {
+              const revision = writer.revision
+              const saved = await counts.apply(item, revision)
+              writer.adopt(revision, saved)
+            }
+            counts.remove(item, true)
+            draft.current = next
+            set(next)
+            counts.close()
+            go({ name: 'visit', id: visit.id })
+          }}
+        />
+      )}
       {signing && (
         <Suspense
           fallback={
@@ -450,8 +507,11 @@ function Office({
       )}
       {status.error && (
         <div className="co-warning" role="alert">
-          <strong>{status.error}</strong> As alterações pendentes estão nesta
-          aba.
+          <strong>{status.error}</strong>
+          <CountWarning
+            status={local ? 'ready' : counts.status}
+            retryable={status.retryable}
+          />
           <button
             className="action light"
             onClick={() => {
@@ -506,7 +566,15 @@ function Office({
               show({ ...page, temporary: updated })
               return
             }
-            change(updateVisit(data, updated, planId))
+            const countTap =
+              !v.session.closed &&
+              !updated.session.closed &&
+              updated.session.rows !== v.session.rows
+            change(
+              updateVisit(data, updated, planId),
+              false,
+              countTap ? updated : undefined,
+            )
           }}
           leave={home}
           patient={() => select(v.childId)}
@@ -565,6 +633,13 @@ function Office({
                 <CircleAlert size={18} />
                 {notice}
               </p>
+            )}
+            {account && page.name === 'today' && counts.items.length > 0 && (
+              <PendingNotice
+                n={counts.items.length}
+                disabled={busy}
+                open={() => counts.open(data)}
+              />
             )}
             {page.name === 'today' && (
               <Today
@@ -752,6 +827,7 @@ function Office({
             )}
             {page.name === 'profile' && (
               <Settings
+                recover={() => counts.open(data)}
                 audit={() => go({ name: 'audit', from: 'profile' })}
                 team={() => go({ name: 'team' })}
                 saving={busy}

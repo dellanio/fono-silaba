@@ -10,6 +10,8 @@ A partir da versão 1.3, a restauração encerra os vínculos da equipe e invali
 
 A partir da versão 1.4, o backup inclui o [histórico de auditoria](auditoria.md). Na cópia restaurada, o sistema acrescenta um registro de restauração por consultório e registra as revogações dos links de família que ainda estavam habilitados. O ZIP do perfil e o CSV da auditoria têm finalidades distintas e nenhum substitui o backup.
 
+Na versão 1.5, o banco pode guardar chaves usadas para as [cópias temporárias de contagem](recuperacao-contagem.md). A restauração elimina essas chaves na base restaurada. Resolva as contagens pendentes no consultório original antes de migrar. Os toques que existem apenas no navegador não fazem parte do backup.
+
 ## Criar uma cópia
 
 1. Na versão com servidor, aguarde a indicação de que as alterações foram salvas. Pare o servidor com Ctrl + C e aguarde o encerramento completo. Mantenha-o parado durante a operação.

@@ -51,6 +51,7 @@ export const actions = {
   imported: ['clinic', 'Histórico importado'],
   opened: ['clinic', 'Atendimento consultado na equipe'],
   draft: ['clinic', 'Rascunho da sessão salvo'],
+  countRecovered: ['clinic', 'Contagem de tentativas recuperada'],
   closed: ['clinic', 'Evolução finalizada'],
   correction: ['clinic', 'Correção da evolução iniciada'],
   plan: ['clinic', 'Versão do plano individual registrada'],

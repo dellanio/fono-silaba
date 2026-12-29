@@ -248,6 +248,7 @@ export function SignIn({ enter }: { enter: (a: Account) => void }) {
   )
 }
 export function Settings({
+  recover,
   audit,
   team,
   profile,
@@ -264,6 +265,7 @@ export function Settings({
   logout: () => Promise<void>
   reset: () => void
   team?: () => void
+  recover?: () => void
   audit?: () => void
   exportData?: () => void
   saving: boolean
@@ -318,6 +320,16 @@ export function Settings({
             <button className="action light" disabled={saving} onClick={audit}>
               <History size={18} />
               Auditoria
+            </button>
+          )}
+          {recover && (
+            <button
+              className="action light"
+              disabled={saving}
+              onClick={recover}
+            >
+              <RotateCcw size={17} />
+              {email ? 'Recuperar contagem' : 'Simular recuperação'}
             </button>
           )}
           {exportData && (

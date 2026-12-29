@@ -7,7 +7,8 @@ import { clinicEvents } from '../src/audit.ts'
 import { teamRequest } from './team.mjs'
 import { createCalendarService } from './calendar.mjs'
 import { promisify } from 'node:util'
-import { createClinic, validateClinic } from '../src/clinic.ts'
+import { createClinic, updateVisit, validateClinic } from '../src/clinic.ts'
+import { reviewCounts } from '../src/counts.ts'
 import { asOwner, currentClinic } from './database.mjs'
 
 const derive = promisify(scrypt)
@@ -111,7 +112,13 @@ async function authenticate(db, body, register, now, oldToken) {
   return { cookie: tokenCookie(token), result }
 }
 
-async function update(tx, owner, { revision, opId, data }, now) {
+async function update(
+  tx,
+  owner,
+  { revision, opId, data },
+  now,
+  recovery = false,
+) {
   if (
     !Number.isSafeInteger(revision) ||
     revision < 1 ||
@@ -175,10 +182,24 @@ async function update(tx, owner, { revision, opId, data }, now) {
     'INSERT INTO operations(owner, op_id, digest, revision) VALUES ($1,$2,$3,$4)',
     [owner, opId, fingerprint, saved.revision],
   )
-  await logAudit(tx, owner, now, clinicEvents(current.data, data))
+  const events = clinicEvents(current.data, data)
+  if (recovery)
+    for (const e of events) if (e.kind === 'draft') e.kind = 'countRecovered'
+  await logAudit(tx, owner, now, events)
   return { revision: Number(saved.revision) }
 }
 
+// A chave fica fora do cadastro, dos links de família e dos arquivos exportados.
+async function countAccess(tx, owner) {
+  await tx.query(
+    'INSERT INTO count_keys(owner,secret) VALUES ($1,$2) ON CONFLICT DO NOTHING',
+    [owner, randomBytes(32).toString('base64')],
+  )
+  const {
+    rows: [{ secret }],
+  } = await tx.query('SELECT secret FROM count_keys WHERE owner=$1', [owner])
+  return { secret, scope: digest('counts:' + secret).slice(0, 32) }
+}
 export function createApi(db, clock, google = {}, signing = process.env) {
   const signatures = createSignatures(clock, signing)
   const calendar = createCalendarService({ ...google, clock })
@@ -244,6 +265,42 @@ export function createApi(db, clock, google = {}, signing = process.env) {
       return { result }
     }
     return authorized(async (tx, account) => {
+      if (
+        (endpoint.startsWith('counts/') ||
+          (endpoint === 'data' && body.email !== undefined)) &&
+        body.email !== account.email
+      )
+        throw new ApiError(401, 'A conta mudou. Entre novamente.')
+      if (endpoint === 'counts/access')
+        return { result: await countAccess(tx, account.id) }
+      if (endpoint === 'counts/recover') {
+        const { scope } = await countAccess(tx, account.id)
+        const { data, revision } = await currentClinic(tx, account.id)
+        if (
+          body.scope !== scope ||
+          revision !== body.revision ||
+          calendar.writing(account.id)
+        )
+          throw new ApiError(409, conflict)
+        const review = reviewCounts(data, body.draft)
+        if (review.state !== 'ready')
+          throw new ApiError(
+            409,
+            'Essa contagem não pode ser aplicada. Confira o consultório atualizado.',
+          )
+        const next = updateVisit(data, review.visit)
+        if (Buffer.byteLength(JSON.stringify(next)) > 4 * 1024 * 1024 - 4096)
+          throw new ApiError(413, 'A cópia excede o limite do consultório.')
+        return {
+          result: await update(
+            tx,
+            account.id,
+            { data: next, revision, opId: randomUUID() },
+            now,
+            true,
+          ),
+        }
+      }
       if (endpoint === 'audit/list' || endpoint === 'audit/export')
         return {
           result: await auditRequest(

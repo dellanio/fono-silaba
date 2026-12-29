@@ -132,6 +132,11 @@ const schema = `
   CREATE UNIQUE INDEX IF NOT EXISTS one_signed_issue
     ON signed_documents(owner,kind,document_id) WHERE kind <> 'record';
   GRANT SELECT, INSERT ON signed_documents TO fono_app;
+  CREATE TABLE IF NOT EXISTS count_keys (
+    owner uuid PRIMARY KEY REFERENCES clinics(owner),
+    secret text NOT NULL
+  );
+  GRANT SELECT, INSERT ON count_keys TO fono_app;
   CREATE TABLE IF NOT EXISTS operations (
     owner uuid NOT NULL REFERENCES clinics(owner),
     op_id varchar(128) NOT NULL,
@@ -275,6 +280,7 @@ const schema = `
     'signed_documents',
     'team_members',
     'audit_events',
+    'count_keys',
   ]
     .map(
       (table) => `

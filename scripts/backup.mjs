@@ -178,6 +178,7 @@ export async function restoreBackup(source, destination) {
         await tx.exec(
           `SET LOCAL fono.restoring='yes';
            DELETE FROM access_tokens;
+           DELETE FROM count_keys;
            UPDATE family_links SET revoked = true WHERE NOT revoked;
            UPDATE team_members SET status='revoked', digest=NULL,
              revoked_at=(extract(epoch FROM clock_timestamp())*1000)::bigint
