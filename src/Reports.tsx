@@ -9,7 +9,9 @@ import {
   History,
   Pencil,
   Plus,
+  Signature,
 } from 'lucide-react'
+import type { DocumentRequest } from './filenames'
 import { addDays, prettyDate, today, type Clinic } from './clinic'
 import { percent, total } from './domain'
 import { nextVersion, reportPeriod, type Report } from './reports'
@@ -21,6 +23,7 @@ import {
   ReviewContent,
 } from './ReportPersonalization'
 import './reports.css'
+import './sign-actions.css'
 
 export type ReportsProps = {
   data: Clinic
@@ -28,6 +31,7 @@ export type ReportsProps = {
   save: (next: Clinic) => void
   busy: boolean
   download: (report: Report) => void
+  sign?: (item: DocumentRequest) => void
   registerChild: () => void
 }
 type Period = ReturnType<typeof reportPeriod>
@@ -199,14 +203,16 @@ function suggestion(period: Period, recipient?: Target) {
     '.'
   )
 }
-function Archive({
+export function ReportArchive({
   reports,
   download,
+  sign,
   busy,
   revise,
 }: {
   reports: Report[]
   download: ReportsProps['download']
+  sign?: ReportsProps['sign']
   busy: boolean
   revise: (r: Report) => void
 }) {
@@ -245,6 +251,19 @@ function Archive({
               <Pencil size={16} />
               Revisar
             </button>
+            {sign && (
+              <button
+                type="button"
+                className="rpt-btn sign-action"
+                aria-label={`Assinatura do relatório · ${r.recipient} · versão ${r.version} · ${prettyDate(r.start)} a ${prettyDate(r.end)}`}
+                aria-haspopup="dialog"
+                disabled={busy}
+                onClick={() => sign(r)}
+              >
+                <Signature size={17} aria-hidden="true" />
+                Assinatura
+              </button>
+            )}
             <button
               className={'rpt-btn' + (i === 0 ? ' rpt-dark' : '')}
               disabled={busy}
@@ -266,6 +285,7 @@ export default function Reports({
   save,
   busy,
   download,
+  sign,
   registerChild,
 }: ReportsProps) {
   const day = today()
@@ -452,8 +472,9 @@ export default function Reports({
                   '. O PDF está disponível para baixar.'}
             </p>
           )}
-          <Archive
+          <ReportArchive
             reports={reports}
+            sign={sign}
             busy={busy}
             download={download}
             revise={revise}

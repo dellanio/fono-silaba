@@ -1,0 +1,38 @@
+button.sign-action {
+  color: var(--ink);
+  background: var(--petal);
+  white-space: nowrap;
+}
+
+.sign-receipt-actions:not(:has(.sign-action)) {
+  display: contents;
+}
+
+.fin-block:has(.sign-action) {
+  container-type: inline-size;
+}
+
+@container (max-width: 640px) {
+  .fin-payment:has(.sign-action) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .sign-receipt-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+}
+
+@container (max-width: 360px) {
+  .sign-receipt-actions .fin-btn {
+    flex: 1 1 auto;
+    padding-inline: 10px;
+    gap: 6px;
+  }
+}
+
+@media (max-width: 630px) {
+  .rpt-entry .rpt-actions:has(.sign-action) .rpt-btn {
+    flex: 1 1 auto;
+    white-space: nowrap;
+  }
+}

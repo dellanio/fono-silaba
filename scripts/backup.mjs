@@ -170,6 +170,11 @@ export async function restoreBackup(source, destination) {
           'SELECT c.payload FROM accounts a LEFT JOIN clinics c ON a.id=c.owner',
         )
         for (const { payload } of rows) validateClinic(payload, payload)
+        const invalid = await tx.query(
+          "SELECT 1 FROM signed_documents WHERE encode(sha256(bytes),'hex') <> signed_digest LIMIT 1",
+        )
+        if (invalid.rows.length)
+          throw new BackupError('Via assinada inconsistente.')
         await tx.exec(
           `DELETE FROM access_tokens;
            UPDATE family_links SET revoked = true WHERE NOT revoked;

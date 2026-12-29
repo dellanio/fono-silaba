@@ -29,12 +29,16 @@ export async function downloadFile(
   saveBlob(blob, item ? documentName(item) : 'Consultorio_' + today() + '.zip')
 }
 
-export function saveBlob(blob: Blob, name: string) {
+export function saveBlob(
+  blob: Blob,
+  name: string,
+  parent: HTMLElement = document.body,
+) {
   const a = document.createElement('a')
   const url = URL.createObjectURL(blob)
   a.href = url
   a.download = name
-  document.body.appendChild(a)
+  parent.appendChild(a)
   a.click()
   a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 30000)

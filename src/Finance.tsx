@@ -9,7 +9,9 @@ import {
   Plus,
   ReceiptText,
   X,
+  Signature,
 } from 'lucide-react'
+import type { DocumentRequest } from './filenames'
 import {
   type Clinic,
   type Visit,
@@ -39,6 +41,7 @@ import {
   uncovered,
 } from './billing'
 import './finance.css'
+import './sign-actions.css'
 
 export type FinanceProps = {
   data: Clinic
@@ -46,6 +49,7 @@ export type FinanceProps = {
   save: (next: Clinic) => void
   busy: boolean
   download: (r: Receipt) => void
+  sign?: (item: DocumentRequest) => void
   registerChild: () => void
 }
 type Panel =
@@ -496,6 +500,7 @@ export default function Finance({
   save,
   busy,
   download,
+  sign,
   registerChild,
 }: FinanceProps) {
   const [filter, select] = useState(childId || data.children[0]?.id || '')
@@ -750,13 +755,29 @@ export default function Finance({
                     <small>{payment.method}</small>
                   </div>
                   {receipt ? (
-                    <button
-                      className="fin-btn"
-                      disabled={busy || downloading}
-                      onClick={() => void getReceipt(receipt)}
-                    >
-                      <Download size={16} /> Recibo {code(receipt.number)} · PDF
-                    </button>
+                    <div className="fin-actions sign-receipt-actions">
+                      <button
+                        className="fin-btn"
+                        disabled={busy || downloading}
+                        onClick={() => void getReceipt(receipt)}
+                      >
+                        <Download size={16} /> Recibo {code(receipt.number)} ·
+                        PDF
+                      </button>
+                      {sign && (
+                        <button
+                          type="button"
+                          className="fin-btn sign-action"
+                          aria-label={`Assinatura do recibo ${code(receipt.number)}`}
+                          aria-haspopup="dialog"
+                          disabled={busy || downloading}
+                          onClick={() => sign(receipt)}
+                        >
+                          <Signature size={17} aria-hidden="true" />
+                          Assinatura
+                        </button>
+                      )}
+                    </div>
                   ) : (
                     <button
                       className="fin-btn"

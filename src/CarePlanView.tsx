@@ -11,7 +11,9 @@ import {
   Plus,
   Sprout,
   Target,
+  Signature,
 } from 'lucide-react'
+import type { DocumentRequest } from './filenames'
 import {
   addDays,
   canAttend,
@@ -23,6 +25,7 @@ import {
 import { makeCarePlan, plansFor, type CarePlan } from './carePlans'
 import PlanEvidence from './PlanEvidence.tsx'
 import Editor from './RecordEditor'
+import './sign-actions.css'
 
 type Context = { data: Clinic; child: Child; save: (plan: CarePlan) => void }
 
@@ -327,6 +330,7 @@ type Props = Context & {
   back: () => void
   busy: boolean
   download: (plan: CarePlan) => void
+  sign?: (item: DocumentRequest) => void
 }
 export default function CarePlanView({
   data,
@@ -334,6 +338,7 @@ export default function CarePlanView({
   back,
   busy,
   download,
+  sign,
   save,
 }: Props) {
   const versions = plansFor(data, child.id)
@@ -413,6 +418,19 @@ export default function CarePlanView({
               <Download size={17} />
               Baixar PDF
             </button>
+            {sign && (
+              <button
+                type="button"
+                className="kids-btn sign-action"
+                aria-label={`Assinatura do plano individual · versão ${plan.version}`}
+                aria-haspopup="dialog"
+                disabled={busy}
+                onClick={() => sign(plan)}
+              >
+                <Signature size={17} aria-hidden="true" />
+                Assinatura
+              </button>
+            )}
             {!current ? (
               <button className="kids-btn kids-dark" onClick={() => pick('')}>
                 Ver versão atual

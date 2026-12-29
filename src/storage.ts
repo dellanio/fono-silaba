@@ -19,11 +19,19 @@ export async function api<T>(path: string, body?: object): Promise<T> {
       method: body ? (path === 'data' ? 'PUT' : 'POST') : 'GET',
       headers: { 'Content-Type': 'application/json', 'X-Fono': '1' },
       signal: AbortSignal.timeout(
-        path.startsWith('calendar/') ? 120000 : 18000,
+        path.startsWith('calendar/')
+          ? 120000
+          : path.startsWith('signatures/')
+            ? 90000
+            : 18000,
       ),
       body: body ? JSON.stringify(body) : undefined,
     })
   } catch {
+    if (path === 'signatures/confirm')
+      throw new Error(
+        'Sem resposta do servidor. Reabra o histórico antes de tentar assinar novamente.',
+      )
     throw new Error('Sem conexão com o servidor local.')
   }
   const value = await res.json()
@@ -101,7 +109,7 @@ export function changesQueue(
   }
 }
 
-const key = 'fono.fern.preview.11'
+const key = 'fono.fern.preview.12'
 const conflictText =
   'Os dados foram alterados em outra aba. Salve uma cópia antes de recarregar.'
 export function portable() {

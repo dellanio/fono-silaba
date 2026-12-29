@@ -18,3 +18,16 @@ export async function offlineFile(data: Clinic, item?: DocumentRequest) {
     type: item ? 'application/pdf' : 'application/zip',
   })
 }
+
+export async function simulatePdf(
+  source: Blob,
+  info: { code: string; name: string; crfa: string; date: string },
+) {
+  const { prepareSignaturePdf } = await import('./signaturePage')
+  const bytes = await prepareSignaturePdf(
+    new Uint8Array(await source.arrayBuffer()),
+    fonts,
+    { ...info, demo: true },
+  )
+  return new Blob([Uint8Array.from(bytes).buffer], { type: 'application/pdf' })
+}

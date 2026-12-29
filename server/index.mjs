@@ -22,6 +22,10 @@ const routes = new Map([
   ...['status', 'connect', 'finish', 'review', 'apply', 'disconnect'].map(
     (action) => ['/api/calendar/' + action, 'POST'],
   ),
+  ...['review', 'confirm', 'download'].map((action) => [
+    '/api/signatures/' + action,
+    'POST',
+  ]),
   ['/api/family/list', 'POST'],
   ['/api/family/create', 'POST'],
   ['/api/family/revoke', 'POST'],
@@ -114,6 +118,7 @@ export async function startLocal({
   directory = defaultDirectory,
   clock = Date.now,
   google,
+  signing,
 } = {}) {
   let api
   const server = createServer(
@@ -157,9 +162,9 @@ export async function startLocal({
           const fullRecord = docRoute?.[1] === 'record'
           // O recurso é procurado apenas no consultório da conta autenticada.
           const {
-            result: { data, revision, links },
+            result: { data, revision, links, signed },
           } = await api(
-            docRoute && !fullRecord ? 'me' : 'export',
+            !docRoute ? 'archive' : fullRecord ? 'export' : 'me',
             req.headers.cookie,
             null,
           )
@@ -172,7 +177,7 @@ export async function startLocal({
               'A versão do consultório mudou. Recarregue a página.',
             )
           if (!docRoute) {
-            const archive = await exportClinic(data, fonts, links)
+            const archive = await exportClinic(data, fonts, links, signed)
             res.writeHead(200, {
               'Content-Type': 'application/zip',
               'Content-Disposition': 'attachment; filename="Consultorio.zip"',
@@ -204,6 +209,7 @@ export async function startLocal({
         const small =
           pathname.startsWith('/api/portal/') ||
           pathname.startsWith('/api/family/') ||
+          pathname.startsWith('/api/signatures/') ||
           pathname.startsWith('/api/calendar/')
         const body =
           req.method === 'GET'
@@ -236,7 +242,7 @@ export async function startLocal({
   let db
   try {
     db = await openDatabase(directory)
-    api = createApi(db, clock, google)
+    api = createApi(db, clock, google, signing)
   } catch (error) {
     server.close()
     throw error

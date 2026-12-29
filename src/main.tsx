@@ -41,6 +41,7 @@ import Children from './Children'
 import Today from './Today'
 import RecordPage from './RecordPage'
 import CarePlanView from './CarePlanView'
+import type { Simulation } from './signatures'
 import type { DocumentRequest } from './filenames'
 import { pilotWithRecords } from './fixtures'
 import Finance from './Finance'
@@ -56,6 +57,7 @@ import './care-plans.css'
 import './plan-evidence.css'
 import './records.css'
 
+const SignatureDialog = lazy(() => import('./SignatureDialog'))
 const Agenda = lazy(() => import('./Agenda'))
 const ImportPage = lazy(() => import('./ImportPage'))
 
@@ -89,6 +91,8 @@ function Office({
   const [local] = useState(() => (account ? null : portable()))
   const [data, set] = useState<Clinic>(() => account?.data ?? local!.data)
   const [status, report] = useState<Status>(ok)
+  const [signing, openSignature] = useState<DocumentRequest | null>(null)
+  const [simulations] = useState<Simulation[]>(() => [])
   const [producing, setProducing] = useState(false)
   const [locked, lock] = useState(false)
   useEffect(() => {
@@ -217,6 +221,9 @@ function Office({
     busy || locked,
     lock,
   )
+  const sign = (item: DocumentRequest) => {
+    if (!busy && !writer.pending) openSignature(item)
+  }
   async function download(item?: DocumentRequest) {
     if (busy || writer.pending) return
     setProducing(true)
@@ -374,11 +381,30 @@ function Office({
   ]
   const pending = status.pending > 0
   const restore = () => {
+    simulations.length = 0
     change(pilotWithRecords(), true)
     home()
   }
   return (
     <>
+      {signing && (
+        <Suspense
+          fallback={
+            <div className="co-warning" role="status">
+              Abrindo assinatura…
+            </div>
+          }
+        >
+          <SignatureDialog
+            data={data}
+            item={signing}
+            simulations={simulations}
+            revision={account ? writer.revision : null}
+            close={() => openSignature(null)}
+            lock={() => lock(true)}
+          />
+        </Suspense>
+      )}
       {status.error && (
         <div className="co-warning" role="alert">
           <strong>{status.error}</strong> As alterações pendentes estão nesta
@@ -518,6 +544,7 @@ function Office({
               page.section === 'plan' &&
               page.childId && (
                 <CarePlanView
+                  sign={sign}
                   key={page.childId}
                   data={data}
                   child={child(page.childId)}
@@ -536,6 +563,7 @@ function Office({
               page.section === 'record' &&
               page.childId && (
                 <RecordPage
+                  sign={sign}
                   key={page.childId}
                   data={data}
                   child={child(page.childId)}
@@ -588,6 +616,7 @@ function Office({
             )}
             {page.name === 'reports' && (
               <Reports
+                sign={sign}
                 data={data}
                 childId={page.childId}
                 save={change}
@@ -598,6 +627,7 @@ function Office({
             )}
             {page.name === 'finance' && (
               <Finance
+                sign={sign}
                 data={data}
                 childId={page.childId}
                 save={change}

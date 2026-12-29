@@ -1,6 +1,6 @@
 {
   "name": "sistema-fono",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
@@ -12,11 +12,15 @@
     "test": "node --experimental-strip-types --test --test-concurrency=1 tests/*.test.mjs",
     "build": "tsc --noEmit && vite build && node scripts/portable.mjs",
     "start": "node server/index.mjs",
-    "exemplos": "node scripts/samples.mjs"
+    "exemplos": "node scripts/samples.mjs",
+    "exemplo:assinatura": "node scripts/sampleSignature.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "0.6.4",
     "@pdf-lib/fontkit": "1.1.1",
+    "@signpdf/placeholder-pdf-lib": "4.1.0",
+    "@signpdf/signpdf": "4.1.0",
+    "@signpdf/utils": "4.1.0",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "fflate": "0.8.2",

@@ -1127,6 +1127,7 @@ export async function exportClinic(
   d: Clinic,
   fonts: Fonts,
   links: FamilyLink[] = [],
+  signed: Array<{ code: string; bytes: Uint8Array }> = [],
 ) {
   const parts: Record<string, Uint8Array> = {
     'consultorio.json': strToU8(JSON.stringify(d, null, 2)),
@@ -1143,5 +1144,13 @@ export async function exportClinic(
       await renderCarePlan(plan, fonts)
   for (const r of ledger(d).receipts)
     parts['recibos/' + documentName(r)] = await renderReceipt(r, fonts)
+  if (signed.length) {
+    const index = signed.map(({ bytes, ...entry }) => {
+      const file = entry.code + '.pdf'
+      parts['assinados/' + file] = bytes
+      return { ...entry, file }
+    })
+    parts['assinados/indice.json'] = strToU8(JSON.stringify(index, null, 2))
+  }
   return zipSync(parts, { level: 1 })
 }

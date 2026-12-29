@@ -4,6 +4,8 @@ O backup guarda **todas as contas do servidor** no computador, incluindo fichas,
 
 Use somente dados fictícios. A cópia fica **sem criptografia**. Mantenha o original, o backup e a pasta de restauração em local privado. A pasta `backups/` já está excluída do Git. A cópia na mesma unidade permite testar a recuperação, mas será perdida se essa unidade falhar.
 
+A partir da versão 1.2, o backup inclui as vias assinadas. A restauração confere o SHA-256 dos PDFs e preserva os arquivos originais. Mantenha o arquivo do certificado A1 fora do projeto, de `data/` e da pasta de backup. A senha e a chave privada ficam fora do banco. O certificado público integra cada via assinada.
+
 ## Criar uma cópia
 
 1. Na versão com servidor, aguarde a indicação de que as alterações foram salvas. Pare o servidor com Ctrl + C e aguarde o encerramento completo. Mantenha-o parado durante a operação.
@@ -34,4 +36,4 @@ O comando `npm start` continua usando o banco original em `data/`. O piloto não
 node --test tests/backup.test.mjs
 ```
 
-O teste cria um banco temporário com uma conta fictícia, relatório, recibo e retorno da família. Depois da restauração, confere o login, compara os dados, verifica o bloqueio dos acessos antigos e reabre o banco original para confirmar que os acessos dele continuam válidos. Também verifica a recusa de um backup alterado e a proteção contra sobrescrita.
+O teste cria um banco temporário com uma conta fictícia, relatório com via assinada, recibo e retorno da família. Depois da restauração, confere o login, compara os dados e os bytes assinados, verifica o bloqueio dos acessos antigos e reabre o banco original para confirmar que os acessos dele continuam válidos. Também verifica a recusa de um backup alterado e a proteção contra sobrescrita.

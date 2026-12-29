@@ -79,6 +79,27 @@ const schema = `
   CREATE UNIQUE INDEX IF NOT EXISTS connected_calendar
     ON google_calendars(owner) WHERE credential IS NOT NULL;
   GRANT SELECT, INSERT, UPDATE ON google_calendars TO fono_app;
+  -- O PDF assinado é uma via imutável e não volta pelo formulário clínico.
+  CREATE TABLE IF NOT EXISTS signed_documents (
+    owner uuid NOT NULL REFERENCES clinics(owner),
+    id uuid NOT NULL,
+    kind text NOT NULL CHECK (kind IN ('report','receipt','care-plan','record')),
+    document_id text NOT NULL,
+    code text NOT NULL CHECK (code ~ '^[A-F0-9]{12}$'),
+    source_digest text NOT NULL,
+    signed_digest text NOT NULL,
+    created_at bigint NOT NULL,
+    certificate text NOT NULL,
+    fingerprint text NOT NULL,
+    valid_until text NOT NULL,
+    bytes bytea NOT NULL,
+    PRIMARY KEY (owner, id),
+    UNIQUE (owner, code),
+    UNIQUE (owner, kind, document_id, source_digest)
+  );
+  CREATE UNIQUE INDEX IF NOT EXISTS one_signed_issue
+    ON signed_documents(owner,kind,document_id) WHERE kind <> 'record';
+  GRANT SELECT, INSERT ON signed_documents TO fono_app;
   CREATE TABLE IF NOT EXISTS operations (
     owner uuid NOT NULL REFERENCES clinics(owner),
     op_id varchar(128) NOT NULL,
@@ -163,7 +184,13 @@ const schema = `
   GRANT USAGE ON SEQUENCE clinic_revision TO fono_app;
   GRANT SELECT, INSERT ON clinics, operations TO fono_app;
   GRANT UPDATE(revision, payload) ON clinics TO fono_app;
-  ${['clinics', 'operations', 'family_links', 'google_calendars']
+  ${[
+    'clinics',
+    'operations',
+    'family_links',
+    'google_calendars',
+    'signed_documents',
+  ]
     .map(
       (table) => `
     ALTER TABLE ${table} ENABLE ROW LEVEL SECURITY;

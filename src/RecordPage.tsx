@@ -12,7 +12,9 @@ import {
   LockKeyhole,
   NotebookTabs,
   Search,
+  Signature,
 } from 'lucide-react'
+import type { DocumentRequest } from './filenames'
 import {
   age,
   initials,
@@ -30,6 +32,7 @@ import {
   matchingEntries,
   type Category,
 } from './recordTimeline'
+import './sign-actions.css'
 
 const icons = {
   session: ClipboardList,
@@ -46,6 +49,7 @@ type Props = {
   back: () => void
   openImport: () => void
   download: () => void
+  sign?: (item: DocumentRequest) => void
 }
 export default function RecordPage({
   data,
@@ -55,6 +59,7 @@ export default function RecordPage({
   back,
   openImport,
   download,
+  sign,
 }: Props) {
   const [search, query] = useState('')
   const [category, filter] = useState<Category>('all')
@@ -83,6 +88,19 @@ export default function RecordPage({
             <button className="kids-btn" onClick={openImport} disabled={busy}>
               <FileUp size={17} />
               Importar histórico
+            </button>
+          )}
+          {sign && (
+            <button
+              type="button"
+              className="kids-btn sign-action"
+              aria-label="Assinatura do prontuário completo"
+              aria-haspopup="dialog"
+              disabled={busy}
+              onClick={() => sign({ kind: 'record', id: child.id })}
+            >
+              <Signature size={17} aria-hidden="true" />
+              Assinatura
             </button>
           )}
           <button

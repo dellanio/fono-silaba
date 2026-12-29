@@ -13,6 +13,7 @@ import { join } from 'node:path'
 import { createApi } from '../server/api.mjs'
 import { openDatabase } from '../server/database.mjs'
 import { pilot, sampleDocuments } from '../src/fixtures.ts'
+import { withTestCertificate } from '../scripts/sampleSignature.mjs'
 import { createBackup, restoreBackup } from '../scripts/backup.mjs'
 
 test('cópia local e restauração isolada de todo o servidor', async (t) => {
@@ -56,6 +57,40 @@ test('cópia local e restauração isolada de todo o servidor', async (t) => {
     result: { token },
   } = await api('family/create', cookie, { visitId, revision })
   await api('portal/reply', null, { token, comment: 'Concluído em família' })
+  const signed = await withTestCertificate(
+    record.profile.name,
+    async ({ path, password }) => {
+      const service = createApi(
+        db,
+        Date.now,
+        {},
+        {
+          FONO_SIGNING_ACCOUNT: login.email,
+          FONO_SIGNING_P12: path,
+        },
+      )
+      const {
+        result: { ticket, previewDigest },
+      } = await service('signatures/review', cookie, {
+        kind: 'report',
+        id: record.reports[0].id,
+        revision,
+      })
+      const {
+        result: { id },
+      } = await service('signatures/confirm', cookie, {
+        ticket,
+        previewDigest,
+        password,
+        revision,
+        reviewed: true,
+      })
+      const {
+        result: { pdf },
+      } = await service('signatures/download', cookie, { id, revision })
+      return { id, pdf }
+    },
+  )
   await db.exec(`INSERT INTO google_calendars(owner,subject,credential,busy,synced_at)
     SELECT id,'calendario','teste','[{}]',1000 FROM accounts`)
   await db.close()
@@ -102,6 +137,12 @@ test('cópia local e restauração isolada de todo o servidor', async (t) => {
         status: 404,
       })
       const logged = await restored('login', null, login)
+      const restoredFile = await restored(
+        'signatures/download',
+        logged.cookie,
+        { id: signed.id, revision },
+      )
+      assert.ok(restoredFile.result.pdf === signed.pdf)
       assert.deepEqual(logged.result.data, record)
       assert.equal(logged.result.revision, revision)
       const {

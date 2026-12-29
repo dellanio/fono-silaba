@@ -1,6 +1,7 @@
 import { randomUUID, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
 import { ApiError, digest, minuteLimit } from './access.mjs'
 import { familyRequest, listLinks, portalRequest } from './family.mjs'
+import { createSignatures, signedArchive } from './signatures.mjs'
 import { createCalendarService } from './calendar.mjs'
 import { promisify } from 'node:util'
 import { createClinic, validateClinic } from '../src/clinic.ts'
@@ -166,7 +167,8 @@ async function update(tx, owner, { revision, opId, data }) {
   return { revision: Number(saved.revision) }
 }
 
-export function createApi(db, clock, google = {}) {
+export function createApi(db, clock, google = {}, signing = process.env) {
+  const signatures = createSignatures(clock, signing)
   const calendar = createCalendarService({ ...google, clock })
   // O servidor atende apenas o loopback. O limite é compartilhado pela máquina.
   const checkLogin = minuteLimit(20)
@@ -204,6 +206,10 @@ export function createApi(db, clock, google = {}) {
         await asOwner(tx, account.id)
         return run(tx, account)
       })
+    if (endpoint.startsWith('signatures/'))
+      return {
+        result: await signatures(endpoint.slice(11), authorized, token, body),
+      }
     if (endpoint.startsWith('calendar/')) {
       const result = await calendar.handle(
         endpoint.slice(9),
@@ -220,11 +226,14 @@ export function createApi(db, clock, google = {}) {
           result: await familyRequest(tx, account.id, endpoint, body, clock),
         }
       }
-      if (endpoint === 'export') {
+      if (endpoint === 'export' || endpoint === 'archive') {
         return {
           result: {
             ...(await currentClinic(tx, account.id)),
             links: await listLinks(tx, account.id),
+            ...(endpoint === 'archive' && {
+              signed: await signedArchive(tx, account.id),
+            }),
           },
         }
       }
